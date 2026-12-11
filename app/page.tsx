@@ -243,7 +243,7 @@ export default function Home() {
           <div className="animate-fade-up">
             <span className="inline-flex items-center gap-2 rounded-full border border-gary-500/30 bg-gary-500/10 px-3 py-1 text-xs font-medium text-gary-300">
               <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-gary-400" aria-hidden="true" />
-              v{GARY_VERSION} · MIT licensed · natively compiled
+              v{GARY_VERSION} · free to use · natively compiled
             </span>
             <h1 className="mt-6 text-4xl font-bold leading-[1.06] tracking-tight sm:text-5xl lg:text-6xl">
               Low ceremony.
@@ -559,9 +559,15 @@ export default function Home() {
               <a href={GITHUB_URL} className="transition-colors hover:text-paper">GitHub</a>
             </nav>
           </div>
-          <div className="mt-10 flex flex-col gap-2 border-t border-line pt-6 text-xs text-mist sm:flex-row sm:justify-between">
-            <span>MIT License — © 2026 Gary Programming Language Contributors</span>
-            <span>Static site — free to host on GitHub Pages, forever.</span>
+          <div className="mt-10 flex flex-col gap-2 border-t border-line pt-6 text-xs text-mist">
+            <span>
+              Gary was created by a human with AI assistance: the language and
+              this website were built by AI under human direction and guidance.
+            </span>
+            <span>
+              Provided &quot;as is&quot;, without warranty of any kind. Use at your own
+              risk. This site collects no personal data (fonts load from Google Fonts).
+            </span>
           </div>
         </div>
       </footer>

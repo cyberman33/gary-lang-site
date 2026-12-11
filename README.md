@@ -18,3 +18,8 @@ npm run build:static   # static export to ./out (set STATIC_EXPORT=1 / BASE_PATH
 ```
 
 Pushes to `main` deploy automatically to GitHub Pages.
+
+## AI disclosure
+
+Gary and this website were built by AI under human direction and guidance.
+
