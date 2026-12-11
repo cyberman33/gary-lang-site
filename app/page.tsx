@@ -141,6 +141,45 @@ const FEATURES = [
       </>
     ),
   },
+  {
+    icon: (
+      <Icon d="M13 2L4 14h7l-1 8 9-12h-7l1-8z" />
+    ),
+    title: "SIMD & multi-core",
+    desc: (
+      <>
+        First-class 128-bit <Code>f32x4</Code> maps to hardware SSE/AVX registers, and{" "}
+        <Code>spawn fn(...) -&gt; Task[T]</Code> runs on a work-stealing thread pool with
+        compile-time rejection of unsafe spawns.
+      </>
+    ),
+  },
+  {
+    icon: (
+      <Icon d="M3 5h18v12H3z" extra={<path d="M8 21h8M12 17v4" />} />
+    ),
+    title: "GPU & windowing built in",
+    desc: (
+      <>
+        <Code>import gpu;</Code> runs WGSL compute shaders and <Code>import window;</Code>{" "}
+        opens a hardware-accelerated 2D window with input — on Vulkan, DX12, OpenGL
+        and Metal across Windows, Linux and macOS.
+      </>
+    ),
+  },
+  {
+    icon: (
+      <Icon d="M8 7l-5 5 5 5M16 7l5 5-5 5" />
+    ),
+    title: "Python & Rust interop",
+    desc: (
+      <>
+        Call into CPython with <Code>import py;</Code> or pull in Rust crates with{" "}
+        <Code>import rust;</Code>, plus a C FFI. All of it sits behind the
+        capability sandbox, so untrusted code can&apos;t reach for them.
+      </>
+    ),
+  },
 ];
 
 const SAFETY_ROWS = [
@@ -194,6 +233,13 @@ const CLI: [string, string][] = [
   ["gary build app.gary -o app", "fuse the project into one standalone native binary"],
   ["gary check app.gary", "type-check & capability security-check without running"],
   ["gary ir app.gary", "dump the generated Cranelift IR"],
+  ["gary new my_game", "scaffold a new project"],
+  ["gary test", "discover & run every test_ function"],
+  ["gary bench app.gary", "warmup + timed benchmark stats"],
+  ["gary fmt --check .", "check or fix .gary indentation"],
+  ["gary fuzz --iters 500 .", "built-in sandboxed mutation fuzzer"],
+  ["gary doctor", "check PATH, CPU, GPU, Python & cargo"],
+  ["gary run --deny all app.gary", "sandbox an untrusted script and its imports"],
   ["gary version", "print version & target platform"],
 ];
 
@@ -274,7 +320,7 @@ export default function Home() {
               </a>
             </div>
             <div className="mt-10 flex flex-wrap gap-x-8 gap-y-2 text-sm text-mist">
-              <div><span className="font-semibold text-paper">55</span> end-to-end integration tests</div>
+              <div><span className="font-semibold text-paper">138</span> end-to-end integration tests</div>
               <div><span className="font-semibold text-paper">Win · Linux · macOS</span> binaries</div>
               <div><span className="font-semibold text-paper">ms-fast</span> gary run, in RAM</div>
             </div>
@@ -341,9 +387,10 @@ export default function Home() {
             Serious machinery, minus the ceremony.
           </h2>
           <p className="mt-3 max-w-2xl text-mist">
-            Everything below is live in Gary {GARY_VERSION} — backed by 55 end-to-end
+            Everything below is live in Gary {GARY_VERSION} — backed by 138 end-to-end
             integration tests covering memory safety, arena escape promotion, value
-            semantics, capability sandboxing, C FFI, and standalone builds.
+            semantics, SIMD, multi-core tasks, GPU compute, windowing, capability
+            sandboxing, C FFI, and standalone builds.
           </p>
           <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {FEATURES.map((f) => (
@@ -470,8 +517,9 @@ export default function Home() {
                 <div>
                   <h3 className="font-semibold">Grab a release binary</h3>
                   <p className="mt-1.5 text-sm leading-relaxed text-mist">
-                    Ready-to-run compilers for Windows x64, Linux x64, macOS ARM64 and
-                    macOS x64 — tagging a release builds all four automatically.{" "}
+                    Ready-to-run compilers for Windows x64 (installer or portable zip),
+                    Linux x64 (<Code>.deb</Code> or binary), macOS ARM64 and macOS x64.
+                    Each release includes SHA-256 checksums.{" "}
                     <a
                       href={`${GITHUB_URL}/releases`}
                       className="text-gary-300 underline underline-offset-4 hover:text-gary-100"
@@ -488,7 +536,7 @@ export default function Home() {
                 </div>
                 <div className="min-w-0 flex-1">
                   <h3 className="font-semibold">Install it to your PATH</h3>
-                  <p className="mt-1.5 text-sm text-mist">No admin rights required.</p>
+                  <p className="mt-1.5 text-sm text-mist">No admin rights required. The installer also sets up <Code>garyc</Code>, the self-hosted compiler written in Gary.</p>
                   <CodeBlock code={INSTALL_SH} lineNumbers={false} className="mt-3" />
                 </div>
               </div>
