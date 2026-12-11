@@ -243,7 +243,7 @@ export default function Home() {
           <div className="animate-fade-up">
             <span className="inline-flex items-center gap-2 rounded-full border border-gary-500/30 bg-gary-500/10 px-3 py-1 text-xs font-medium text-gary-300">
               <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-gary-400" aria-hidden="true" />
-              v{GARY_VERSION} · free to use · natively compiled
+              v{GARY_VERSION} · MIT licensed · natively compiled
             </span>
             <h1 className="mt-6 text-4xl font-bold leading-[1.06] tracking-tight sm:text-5xl lg:text-6xl">
               Low ceremony.
@@ -565,8 +565,9 @@ export default function Home() {
               this website were built by AI under human direction and guidance.
             </span>
             <span>
-              MIT licensed, � 2026 cyberman33. Provided &quot;as is&quot;, without warranty of any kind. Use at your own
-              risk. This site collects no personal data (fonts load from Google Fonts).
+              MIT licensed, &copy; 2026 cyberman33. Provided &quot;as is&quot;, without
+              warranty of any kind. Use at your own risk. This site collects no
+              personal data (fonts load from Google Fonts).
             </span>
           </div>
         </div>
