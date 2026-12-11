@@ -1,8 +1,40 @@
+# dependencies & build output
 node_modules/
 .next/
 out/
 *.tsbuildinfo
 next-env.d.ts
-dev.log
+
+# logs
+*.log
+npm-debug.log*
+
+# env / secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# OS / editor
 .DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+
+# AI / tooling artifacts
+.zcode/
 .zcode-site/
+.gemini/
+.claude/
+.cursor/
+AGENTS.md
+CLAUDE.md
+GEMINI.md
+
+# local release binaries (publish via GitHub Releases instead)
+*.zip
+*.exe
+*.msi
+*.tar.gz
