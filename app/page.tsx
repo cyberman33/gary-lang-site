@@ -565,7 +565,7 @@ export default function Home() {
               this website were built by AI under human direction and guidance.
             </span>
             <span>
-              Provided &quot;as is&quot;, without warranty of any kind. Use at your own
+              MIT licensed, © 2026 cyberman33. Provided &quot;as is&quot;, without warranty of any kind. Use at your own
               risk. This site collects no personal data (fonts load from Google Fonts).
             </span>
           </div>

@@ -23,3 +23,8 @@ Pushes to `main` deploy automatically to GitHub Pages.
 
 Gary and this website were built by AI under human direction and guidance.
 
+
+## License
+
+MIT, Copyright (c) 2026 cyberman33. See [LICENSE](LICENSE). Each release includes a copy of the license with the binaries.
+
