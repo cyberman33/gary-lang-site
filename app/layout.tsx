@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "Gary — the language that gets out of your way",
     description:
-      "Natively compiled. Python-clean syntax. Memory safety without lifetimes. Zero GC pauses via scoped arena blocks.",
+      "Natively compiled. Python-clean syntax. Memory safety without lifetimes, zero GC pauses, 128-bit SIMD, multi-core tasks, and built-in GPU compute & windowing.",
     type: "website",
   },
 };
