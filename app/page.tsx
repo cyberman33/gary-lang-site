@@ -609,6 +609,10 @@ export default function Home() {
           </div>
           <div className="mt-10 flex flex-col gap-2 border-t border-line pt-6 text-xs text-mist">
             <span>
+              Gary is a new, work-in-progress language — expect rough edges,
+              bugs, and breaking changes.
+            </span>
+            <span>
               Gary was created by a human with AI assistance: the language and
               this website were built by AI under human direction and guidance.
             </span>
