@@ -61,13 +61,23 @@ export function Playground() {
             </button>
           ))}
         </div>
-        <button
-          onClick={() => run(code)}
-          className="inline-flex items-center gap-2 rounded-lg bg-gary-500 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-gary-400"
-        >
-          <RunIcon />
-          Run
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => loadChip(activeChip)}
+            className="rounded-lg border border-line px-3 py-2 text-sm text-mist transition-colors hover:border-white/20 hover:text-paper"
+          >
+            Reset
+          </button>
+          <button
+            type="button"
+            onClick={() => run(code)}
+            className="inline-flex items-center gap-2 rounded-lg bg-gary-500 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-gary-400"
+          >
+            <RunIcon />
+            Run
+          </button>
+        </div>
       </div>
 
       {/* editor */}
@@ -107,6 +117,16 @@ export function Playground() {
                 if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
                   e.preventDefault();
                   run(code);
+                } else if (e.key === "Tab") {
+                  e.preventDefault();
+                  const el = e.currentTarget;
+                  const start = el.selectionStart;
+                  const end = el.selectionEnd;
+                  const next = code.slice(0, start) + "    " + code.slice(end);
+                  setCode(next);
+                  requestAnimationFrame(() => {
+                    el.selectionStart = el.selectionEnd = start + 4;
+                  });
                 }
               }}
               spellCheck={false}
@@ -120,8 +140,15 @@ export function Playground() {
 
       {/* output */}
       <div className="mt-4 overflow-hidden rounded-xl border border-line bg-black/50">
-        <div className="border-b border-line px-4 py-2 font-mono text-[11px] uppercase tracking-widest text-mist">
-          output
+        <div className="flex items-center justify-between border-b border-line px-4 py-2 font-mono text-[11px] uppercase tracking-widest text-mist">
+          <span>output · browser sandbox</span>
+          <button
+            type="button"
+            onClick={() => setOut([])}
+            className="text-mist transition-colors hover:text-paper"
+          >
+            Clear
+          </button>
         </div>
         <div className="thin-scroll max-h-64 overflow-y-auto px-4 py-3 font-mono text-sm leading-6">
           {out.length === 0 ? (
