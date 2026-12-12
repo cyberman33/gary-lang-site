@@ -338,6 +338,7 @@
       "id": "013",
       "module": 2,
       "module_title": "Variables & Types",
+      "playground": true,
       "solution_code": "celsius = 36.5;\n\nfahrenheit = celsius * 9.0 / 5.0 + 32.0;\nprint f\"{celsius}C = {fahrenheit}F\";\n",
       "starter_code": "celsius = 36.5;\n\n# Convert to Fahrenheit: F = C * 9 / 5 + 32\n# Store it in a variable named 'fahrenheit', then print exactly:\n# 36.5C = 97.7F\n",
       "title": "Float Math: Temperature Converter",
@@ -453,6 +454,7 @@
       "id": "017",
       "module": 2,
       "module_title": "Variables & Types",
+      "playground": true,
       "solution_code": "tag = \"gary:42\";\n\nparts = tag.split(\":\");\nprint parts[0];\nprint parts[1];\nprint len(parts);\n",
       "starter_code": "tag = \"gary:42\";\n\n# Split on \":\" then print exactly:\n# gary\n# 42\n# 2    <- how many parts there are\n",
       "title": "split, Indexing & len",
@@ -1372,6 +1374,586 @@
       ],
       "title": "Module 5 Review",
       "type": "quiz"
+    },
+    {
+      "body_md": "## Strings Are Immutable Values\nA `str` is a UTF-8 owned value. Two rules shape everything in this module:\n\n1. **Methods never mutate** — `s.upper()` returns a NEW string; `s` is untouched. The same is true of `replace`, `trim`, `slice`, and `split`.\n2. **`+` converts** — when either side of `+` is a string, the other side becomes one: `\"lv \" + 7` → `lv 7`. F-strings do the same with `{}` slots.\n\nUnder the hood, strings are reference-counted with Copy-on-Write — assigning `t = s;` is cheap, and mutation (rare, since strings are immutable) never silently aliases.\n\nThe method toolbox: `len` · `upper` · `lower` · `trim` · `contains` · `starts_with` · `ends_with` · `replace` · `slice` · `split`.",
+      "diagram_svg": "<svg viewBox='0 0 760 200' xmlns='http://www.w3.org/2000/svg'><defs><style>.b{fill:#161922;stroke:#4f9cff;stroke-width:2}.g{fill:#161922;stroke:#3ddc97;stroke-width:2}.y{fill:#161922;stroke:#f7b955;stroke-width:2}.lbl{fill:#e6eaf2;font:600 13px monospace;text-anchor:middle}.sub{fill:#9aa4b8;font:11px system-ui;text-anchor:middle}</style></defs><rect class='b' x='15' y='20' width='230' height='160'/><text class='lbl' x='130' y='48'>immutable</text><text class='sub' x='130' y='74'>s.upper() returns a NEW str</text><text class='sub' x='130' y='96'>s itself never changes</text><text class='sub' x='130' y='122'>same for replace / trim</text><text class='sub' x='130' y='144'>/ slice / split</text><rect class='g' x='265' y='20' width='230' height='160'/><text class='lbl' x='380' y='48'>+ and f-strings</text><text class='sub' x='380' y='74'>\"lv \" + 7  -&gt; lv 7</text><text class='sub' x='380' y='96'>f\"hp {hp}/{max}\" formats</text><text class='sub' x='380' y='118'>any expression in {}</text><text class='sub' x='380' y='144'>== compares by value</text><rect class='y' x='515' y='20' width='230' height='160'/><text class='lbl' x='630' y='48'>toolbox</text><text class='sub' x='630' y='74'>len · upper · lower · trim</text><text class='sub' x='630' y='96'>contains · starts_with</text><text class='sub' x='630' y='118'>ends_with · replace</text><text class='sub' x='630' y='144'>slice · split</text></svg>",
+      "id": "051",
+      "module": 6,
+      "module_title": "Strings",
+      "title": "The String Landscape",
+      "type": "visual"
+    },
+    {
+      "body_md": "## Joining, Counting, Comparing\nThree fundamentals:\n\n- **`+` concatenates** (and converts): `a + b` glues two strings; `\"lv \" + 7` converts the 7.\n- **`len(s)`** (or `s.len()`) counts characters.\n- **`==` / `!=` compare by value** — `\"abc\" == \"abc\"` is `true`. No reference tricks.\n\n```\na = \"gary\";\nb = \"lang\";\nprint a + b;        # garylang\nprint len(a + b);   # 8\nprint a == \"gary\";  # true\n```\n\n### Your task\nKeep the starter's `a = \"gary\";` and `b = \"lang\";`, then print exactly:\n\n```\ngarylang\n8\ntrue\n```",
+      "expected_stdout": "garylang\n8\ntrue",
+      "flags": [
+        "--deny",
+        "all"
+      ],
+      "hints": [
+        "Line 1: `print a + b;` — no space between them, they glue directly.",
+        "Line 2: `len(a + b);` — concatenate first, then count.",
+        "Line 3: compare `a` against the exact string `\"gary\"` with `==`."
+      ],
+      "id": "052",
+      "module": 6,
+      "module_title": "Strings",
+      "playground": true,
+      "solution_code": "a = \"gary\";\nb = \"lang\";\n\nprint a + b;\nprint len(a + b);\nprint a == \"gary\";\n",
+      "starter_code": "a = \"gary\";\nb = \"lang\";\n\n# Print exactly:\n# garylang   <- a + b glued together\n# 8          <- its length\n# true       <- a equals \"gary\"\n",
+      "title": "String Basics: +, len & ==",
+      "type": "code"
+    },
+    {
+      "body_md": "## Normalizing Text\nThree workhorse methods, all returning NEW strings:\n\n- **`s.trim()`** — strips leading and trailing whitespace\n- **`s.upper()`** — uppercase copy\n- **`s.lower()`** — lowercase copy\n\nA common pipeline: trim first, then case-compare — `raw.trim().lower() == \"quit\"`.\n\n```\nraw = \"  MiXeD Case  \";\nclean = raw.trim();\nprint clean;             # MiXeD Case\nprint clean.upper();     # MIXED CASE\nprint len(raw) - len(clean);   # 4 — the stripped spaces\n```\n\n### Your task\nKeep the starter's `raw`, store its trimmed version in `clean`, then print exactly:\n\n```\nMiXeD Case\nMIXED CASE\nmixed case\n4\n```",
+      "expected_stdout": "MiXeD Case\nMIXED CASE\nmixed case\n4",
+      "flags": [
+        "--deny",
+        "all"
+      ],
+      "hints": [
+        "`clean = raw.trim();` — trim returns a new string, so store it.",
+        "Then `clean.upper()` and `clean.lower()` for lines 2 and 3.",
+        "Line 4: the trimmed spaces are `len(raw) - len(clean)` — raw has 2 leading + 2 trailing spaces."
+      ],
+      "id": "053",
+      "module": 6,
+      "module_title": "Strings",
+      "playground": true,
+      "solution_code": "raw = \"  MiXeD Case  \";\n\nclean = raw.trim();\nprint clean;\nprint clean.upper();\nprint clean.lower();\nprint len(raw) - len(clean);\n",
+      "starter_code": "raw = \"  MiXeD Case  \";\n\n# Store raw.trim() in a variable named 'clean', then print exactly:\n# MiXeD Case\n# MIXED CASE\n# mixed case\n# 4    <- how many whitespace characters trim removed\n",
+      "title": "Case & Whitespace: upper, lower, trim",
+      "type": "code"
+    },
+    {
+      "body_md": "## Asking Questions, Getting Booleans\nThree predicates answer \"does the string match this pattern?\" — each returns a plain `bool`:\n\n- **`s.contains(sub)`** — anywhere inside\n- **`s.starts_with(pre)`** — at the beginning\n- **`s.ends_with(suf)`** — at the end\n\nThey're perfect inside `if` conditions: `if name.starts_with(\"npc_\") { ... }`.\n\n```\nfile = \"config.gary\";\nprint file.contains(\"fig\");      # true\nprint file.starts_with(\"conf\");  # true\nprint file.ends_with(\".gary\");   # true\nprint file.ends_with(\".txt\");    # false\n```\n\n### Your task\nKeep the starter's `file` and print exactly:\n\n```\ntrue\ntrue\ntrue\nfalse\n```\n\nLine 1: contains `\"fig\"`. Line 2: starts with `\"conf\"`. Line 3: ends with `\".gary\"`. Line 4: ends with `\".txt\"`.",
+      "expected_stdout": "true\ntrue\ntrue\nfalse",
+      "flags": [
+        "--deny",
+        "all"
+      ],
+      "hints": [
+        "One print per predicate — each returns a bool that `print` shows as true/false.",
+        "Watch the exact substrings: `\"fig\"` (middle), `\"conf\"` (prefix), `\".gary\"` and `\".txt\"` (suffixes).",
+        "Case matters: `contains(\"FIG\")` would be false."
+      ],
+      "id": "054",
+      "module": 6,
+      "module_title": "Strings",
+      "playground": true,
+      "solution_code": "file = \"config.gary\";\n\nprint file.contains(\"fig\");\nprint file.starts_with(\"conf\");\nprint file.ends_with(\".gary\");\nprint file.ends_with(\".txt\");\n",
+      "starter_code": "file = \"config.gary\";\n\n# Print exactly:\n# true   <- contains \"fig\"\n# true   <- starts with \"conf\"\n# true   <- ends with \".gary\"\n# false  <- ends with \".txt\"\n",
+      "title": "Searching: contains, starts_with, ends_with",
+      "type": "code"
+    },
+    {
+      "body_md": "## Swap Every Occurrence\n`s.replace(from, to)` returns a copy of `s` with **every** occurrence of `from` swapped for `to` — and, like every string method, the original is untouched:\n\n```\ntext = \"use python for scripting\";\nfixed = text.replace(\"python\", \"gary\");\nprint text;    # use python for scripting  <- unchanged!\nprint fixed;   # use gary for scripting\n```\n\nThis is the immutability rule from the module intro in action: methods return new values, so a variable only changes when YOU assign the result back (`text = text.replace(...)`).\n\n### Your task\nKeep the starter's `text`, store the replaced version in a variable named `fixed`, then print exactly:\n\n```\nuse python for scripting\nuse gary for scripting\n```\n\nThe hidden checks confirm `text` still holds the ORIGINAL and `fixed` holds the replaced version.",
+      "expected_stdout": "use python for scripting\nuse gary for scripting",
+      "flags": [
+        "--deny",
+        "all"
+      ],
+      "hints": [
+        "`fixed = text.replace(\"python\", \"gary\");`",
+        "Print `text` first, `fixed` second — the order proves the original survived.",
+        "replace swaps ALL occurrences, not just the first one."
+      ],
+      "id": "055",
+      "module": 6,
+      "module_title": "Strings",
+      "playground": true,
+      "solution_code": "text = \"use python for scripting\";\n\nfixed = text.replace(\"python\", \"gary\");\nprint text;\nprint fixed;\n",
+      "starter_code": "text = \"use python for scripting\";\n\n# Store text.replace(\"python\", \"gary\") in a variable named 'fixed',\n# then print text and fixed — in that order.\n",
+      "title": "replace: New String, Old Untouched",
+      "type": "code"
+    },
+    {
+      "body_md": "## Start Inclusive, End Exclusive\n`s.slice(start, end)` returns the characters from index `start` up to (but **not including**) `end` — the same half-open convention as `a..b` ranges:\n\n```\nword = \"programming\";     # 0:p 1:r 2:o 3:g 4:r 5:a 6:m 7:m 8:i 9:n 10:g\nprint word.slice(0, 7);    # program   (indices 0..6)\nprint word.slice(7, 11);   # ming      (indices 7..10)\nprint word.slice(4, 8);    # ramm\n```\n\nSlices compose with `+` — two slices glued together rebuild the whole string: `word.slice(0, 7) + word.slice(7, 11)` is exactly `word`.\n\nThis exercise needs the real compiler (the browser sandbox's string toolbox doesn't include `slice` yet) — run it with `gary run --deny all word.gary`.\n\n### Your task\nKeep the starter's `word` and print exactly:\n\n```\nprogram\ning\n```",
+      "expected_stdout": "program\ning",
+      "flags": [
+        "--deny",
+        "all"
+      ],
+      "hints": [
+        "First half: `word.slice(0, 7)` — remember, the end index is NOT included.",
+        "Second half: `word.slice(7, 11)` — 11 is the string length, so it runs to the end.",
+        "The two halves in the expected output don't overlap: 0..7 and 7..11."
+      ],
+      "id": "056",
+      "module": 6,
+      "module_title": "Strings",
+      "solution_code": "word = \"programming\";\n\nprint word.slice(0, 7);\nprint word.slice(8, 11);\n",
+      "starter_code": "word = \"programming\";\n\n# Print exactly:\n# program   <- indices 0..6\n# ing       <- indices 8..10\n",
+      "title": "slice: Cutting Windows",
+      "type": "code"
+    },
+    {
+      "body_md": "## Strings to Lists and Back\n`s.split(sep)` cuts a string at every separator into a `[str]` list:\n\n```\nrow = \"id,name,score\";\nparts = row.split(\",\");\nprint parts;         # [\"id\", \"name\", \"score\"]\nprint len(parts);    # 3\n```\n\nThere's no built-in list join in Gary 1.0.0 — you rebuild by looping and gluing:\n\n```\njoined = \"\";\nfor p in parts:\n    joined = joined + p + \"|\";\nend:\nprint joined;        # id|name|score|\n```\n\n### Your task\nKeep the starter's `row`, split it on `\",\"`, print the parts list, print how many fields there are, then rebuild the values joined with `|` — output exactly:\n\n```\n[\"id\", \"name\", \"score\"]\n3\nid|name|score|\n```",
+      "expected_stdout": "[\"id\", \"name\", \"score\"]\n3\nid|name|score|",
+      "flags": [
+        "--deny",
+        "all"
+      ],
+      "hints": [
+        "`parts = row.split(\",\");` — one separator character, cut at every occurrence.",
+        "The count is `len(parts)`.",
+        "The rebuild loop appends `p + \"|\"` each time — that's why the result ENDS with a pipe."
+      ],
+      "id": "057",
+      "module": 6,
+      "module_title": "Strings",
+      "playground": true,
+      "solution_code": "row = \"id,name,score\";\n\nparts = row.split(\",\");\nprint parts;\nprint len(parts);\n\njoined = \"\";\nfor p in parts:\n    joined = joined + p + \"|\";\nend:\nprint joined;\n",
+      "starter_code": "row = \"id,name,score\";\n\n# Split on \",\" and print exactly:\n# [\"id\", \"name\", \"score\"]\n# 3\n# id|name|score|    <- rebuilt with a loop, one | after EVERY field\n",
+      "title": "split & Joining by Hand",
+      "type": "code"
+    },
+    {
+      "body_md": "## Grow a String, Print as You Go\nString accumulation in a loop is the string twin of the sum accumulator: start empty, append every iteration. Printing INSIDE the loop shows it growing:\n\n```\nbar = \"\";\nfor i in 1..=4:\n    bar = bar + \"#\";\n    print bar;\nend:\n```\n\nOutput:\n\n```\n#\n##\n###\n####\n```\n\nEach pass rebinds `bar` to a new, longer string (immutability in action) — and simple `prefix{int}` f-string patterns are fused by the compiler into a single zero-concat runtime call.\n\n### Your task\nPrint that exact staircase: 4 lines, growing one `#` per line.",
+      "expected_stdout": "#\n##\n###\n####",
+      "flags": [
+        "--deny",
+        "all"
+      ],
+      "hints": [
+        "Start with `bar = \"\";` — the empty string accumulator.",
+        "Inside the loop: grow first (`bar = bar + \"#\";`), THEN print — order matters.",
+        "The loop runs 4 times, so the last line has 4 `#`."
+      ],
+      "id": "058",
+      "module": 6,
+      "module_title": "Strings",
+      "playground": true,
+      "solution_code": "bar = \"\";\nfor i in 1..=4:\n    bar = bar + \"#\";\n    print bar;\nend:\n",
+      "starter_code": "# Print a 4-line staircase, one more # each line:\n# #\n# ##\n# ###\n# ####\n",
+      "title": "Building Strings in a Loop",
+      "type": "code"
+    },
+    {
+      "body_md": "## Pipeline: split → clean → report\nReal text data is messy — separators with stray spaces everywhere. The classic cleanup pipeline combines three tools from this module with a function from Module 4:\n\n```\nfx clean(str raw) -> str:\n    ret raw.trim();\nend:\n\nrow = \" Ada , Bob , Cara \";\nfor part in row.split(\",\"):\n    print clean(part);\nend:\nprint len(row.split(\",\"));\n```\n\nOutput:\n\n```\nAda\nBob\nCara\n3\n```\n\nEach split field keeps its padding (`\" Ada \"`, `\" Bob \"`), so `clean` trims it — one small function reused for every field.\n\n### Your task\nKeep the starter's `row`. Write `clean` (trim), split the row on `\",\"`, print every cleaned field, then print the field count — exactly:\n\n```\ngary\n42\n9.5\n3\n```",
+      "expected_stdout": "gary\n42\n9.5\n3",
+      "flags": [
+        "--deny",
+        "all"
+      ],
+      "hints": [
+        "The function: `fx clean(str raw) -> str:` returning `raw.trim();`",
+        "Splitting gives `\" gary \"`, `\" 42 \"`, `\" 9.5 \"` — each needs its trim.",
+        "The count: `len(row.split(\",\"))` — splitting again is fine."
+      ],
+      "id": "059",
+      "module": 6,
+      "module_title": "Strings",
+      "playground": true,
+      "solution_code": "fx clean(str raw) -> str:\n    ret raw.trim();\nend:\n\nrow = \" gary , 42 , 9.5 \";\n\nfor part in row.split(\",\"):\n    print clean(part);\nend:\nprint len(row.split(\",\"));\n",
+      "starter_code": "row = \" gary , 42 , 9.5 \";\n\n# Write clean(raw) -> str here (it trims), then print every cleaned\n# field of the row split on \",\", and finally the field count:\n# gary\n# 42\n# 9.5\n# 3\n",
+      "title": "Mini-Project: CSV Field Cleaner",
+      "type": "code"
+    },
+    {
+      "body_md": "Five checks over Module 6: immutability, normalization, comparisons, slicing, and split.",
+      "id": "060",
+      "module": 6,
+      "module_title": "Strings",
+      "questions": [
+        {
+          "answer_index": 1,
+          "explanation": "String methods return NEW strings and never mutate the receiver. `t` holds `\"CAT\"`; `s` still holds `\"cat\"`.",
+          "options": [
+            "CAT",
+            "cat",
+            "Cat",
+            "compile error"
+          ],
+          "prompt": "After `s = \"cat\"; t = s.upper();` — what does `print s;` show?"
+        },
+        {
+          "answer_index": 1,
+          "explanation": "Only `trim` removes the surrounding spaces. For case-insensitive input you'd chain both: `raw.trim().lower() == \"quit\"`.",
+          "options": [
+            "`raw == \"quit\"`",
+            "`raw.trim() == \"quit\"`",
+            "`raw.lower() == \"quit\"`",
+            "`raw.contains(\"quit \")`"
+          ],
+          "prompt": "Which expression is `true` when the user types `\"  quit  \"` (with stray spaces) into `raw`?"
+        },
+        {
+          "answer_index": 0,
+          "explanation": "`ends_with` checks the suffix and returns a bool — `true` here. Its siblings `contains` and `starts_with` work the same way.",
+          "options": [
+            "true",
+            "false",
+            "\".gary\"",
+            "5"
+          ],
+          "prompt": "What does `print \"config.gary\".ends_with(\".gary\");` print?"
+        },
+        {
+          "answer_index": 0,
+          "explanation": "Indices 4..7 inclusive: r(4) a(5) m(6) m(7) → `ramm`. The end index 8 is excluded — half-open, like `4..8`.",
+          "options": [
+            "ramm",
+            "ram",
+            "gram",
+            "rammi"
+          ],
+          "prompt": "With `word = \"programming\"`, what is `word.slice(4, 8)`?"
+        },
+        {
+          "answer_index": 1,
+          "explanation": "Strings cannot be indexed like lists — `s[0]` is a compile error (`Cannot index into Str`). A one-character `slice(0, 1)` is the idiomatic way; the other two methods don't exist.",
+          "options": [
+            "`s[0]` — index it like a list",
+            "`s.slice(0, 1)`",
+            "`s.byte(0)`",
+            "`first(s)`"
+          ],
+          "prompt": "Which line correctly reads the first character of `s = \"gary\"`?"
+        }
+      ],
+      "title": "Module 6 Review",
+      "type": "quiz"
+    },
+    {
+      "body_md": "## Two Kinds of Custom Data\n**`struct`** bundles named fields into one value. Instances are heap-allocated, reference-counted, and Copy-on-Write — `backup = p;` is a real copy, and later mutations never leak backwards. Fields can declare defaults (`int hp = 100;`), constructors take fields positionally or by name, and **methods** are `fx` functions whose first parameter is `self`.\n\n**`value struct`** is the zero-allocation twin for small, hot-loop math types (Vec2, colors): fields live directly on the stack, no heap, no ARC overhead.\n\n**`enum`** is a tagged set of variants — with or without payloads. `match` picks the arm for the value at hand, destructures payloads into bindings, and the compiler REFUSES a match that doesn't cover every variant.\n\nRule of thumb: `struct` for entities, `value struct` for math, `enum` for either/or states.",
+      "diagram_svg": "<svg viewBox='0 0 760 210' xmlns='http://www.w3.org/2000/svg'><defs><style>.s{fill:#161922;stroke:#4f9cff;stroke-width:2}.v{fill:#161922;stroke:#3ddc97;stroke-width:2}.e{fill:#161922;stroke:#f7b955;stroke-width:2}.lbl{fill:#e6eaf2;font:600 14px monospace;text-anchor:middle}.sub{fill:#9aa4b8;font:11px system-ui;text-anchor:middle}</style></defs><rect class='s' x='15' y='20' width='230' height='170'/><text class='lbl' x='130' y='48'>struct</text><text class='sub' x='130' y='70'>heap + ARC + Copy-on-Write</text><text class='sub' x='130' y='94'>fields with defaults</text><text class='sub' x='130' y='116'>methods: fx f(self, ...)</text><text class='sub' x='130' y='138'>positional or named ctor</text><text class='sub' x='130' y='160'>Player(\"Ada\", hp = 80)</text><rect class='v' x='265' y='20' width='230' height='170'/><text class='lbl' x='380' y='48'>value struct</text><text class='sub' x='380' y='70'>stack only - zero heap</text><text class='sub' x='380' y='94'>scalars/value fields</text><text class='sub' x='380' y='116'>methods return new values</text><text class='sub' x='380' y='138'>Vec2(self.x * k, ...)</text><text class='sub' x='380' y='160'>hot loops &amp; math types</text><rect class='e' x='515' y='20' width='230' height='170'/><text class='lbl' x='630' y='48'>enum</text><text class='sub' x='630' y='70'>tagged variants, ; -terminated</text><text class='sub' x='630' y='94'>payloads: Circle(int);</text><text class='sub' x='630' y='116'>match: case Shape.Circle(r):</text><text class='sub' x='630' y='138'>exhaustive — all variants</text><text class='sub' x='630' y='160'>or a compile error</text></svg>",
+      "id": "061",
+      "module": 7,
+      "module_title": "Structs & Enums",
+      "title": "Structs & Enums: The Custom-Type Map",
+      "type": "visual"
+    },
+    {
+      "body_md": "## Fields Under One Name\nA `struct` declares fields, and the struct's name becomes a constructor:\n\n```\nstruct Item:\n    str name;\n    int price;\nend:\n\nit = Item(\"sword\", 30);   # positional: name, then price\nprint it.name;            # sword   — dot access\nprint it.price;           # 30\nit.price = 25;            # field assignment mutates in place\nprint it.price;           # 25\n```\n\nField declarations end with `;`, the block closes with `end:`. Field order matters for positional construction: `Item(name, price)` in declaration order.\n\n### Your task\nKeep the starter's construction (`Item(\"shield\", 40);` — declare the struct it needs!) and print exactly:\n\n```\nshield\n40\n15\n```\n\nThe last line comes from setting the price to `15` and printing it.",
+      "expected_stdout": "shield\n40\n15",
+      "flags": [
+        "--deny",
+        "all"
+      ],
+      "hints": [
+        "Declare ABOVE the construction: `struct Item:` with fields `str name;` then `int price;` — that ORDER.",
+        "Read with dots: `it.name`, `it.price`.",
+        "Reassign with a dot too: `it.price = 15;` then print it."
+      ],
+      "id": "062",
+      "module": 7,
+      "module_title": "Structs & Enums",
+      "playground": true,
+      "solution_code": "struct Item:\n    str name;\n    int price;\nend:\n\nit = Item(\"shield\", 40);\nprint it.name;\nprint it.price;\nit.price = 15;\nprint it.price;\n",
+      "starter_code": "# Declare the Item struct here: a str name and an int price (in that order).\n\nit = Item(\"shield\", 40);\nprint it.name;\nprint it.price;\n# now set the price to 15 and print it again\n",
+      "title": "Your First struct",
+      "type": "code"
+    },
+    {
+      "body_md": "## Behavior Lives Next to the Data\nA method is an `fx` declared INSIDE the struct whose first parameter is **`self`** — the instance the call goes through:\n\n```\nstruct Counter:\n    str label;\n    int count = 0;\n\n    fx bump(self):\n        self.count = self.count + 1;\n    end:\n\n    fx read(self) -> int:\n        ret self.count;\n    end:\nend:\n\nc = Counter(\"hits\");\nc.bump();\nc.bump();\nc.bump();\nprint c.read();     # 3\nprint c.label;      # hits\n```\n\n`self.count` reaches the instance's own fields. Methods can mutate (`bump`) or compute and return (`read`) — the compiler even tracks which methods mutate, which becomes a safety feature two lessons from now.\n\n### Your task\nWrite the `Counter` struct with both methods so the starter's calls print exactly:\n\n```\n3\nhits\n```",
+      "expected_stdout": "3\nhits",
+      "flags": [
+        "--deny",
+        "all"
+      ],
+      "hints": [
+        "Fields first: `str label;` then `int count = 0;` — the default lets `Counter(\"hits\")` skip the count.",
+        "`bump` takes only `self` and updates `self.count`.",
+        "`read` takes `self` and RETURNS `self.count` — the caller prints it."
+      ],
+      "id": "063",
+      "module": 7,
+      "module_title": "Structs & Enums",
+      "playground": true,
+      "solution_code": "struct Counter:\n    str label;\n    int count = 0;\n\n    fx bump(self):\n        self.count = self.count + 1;\n    end:\n\n    fx read(self) -> int:\n        ret self.count;\n    end:\nend:\n\nc = Counter(\"hits\");\nc.bump();\nc.bump();\nc.bump();\nprint c.read();\nprint c.label;\n",
+      "starter_code": "# Write the Counter struct here:\n#   fields: str label, int count = 0\n#   fx bump(self)      -> adds 1 to self.count\n#   fx read(self) -> int -> returns self.count\n\nc = Counter(\"hits\");\nc.bump();\nc.bump();\nc.bump();\nprint c.read();\nprint c.label;\n",
+      "title": "Methods: fx with self",
+      "type": "code"
+    },
+    {
+      "body_md": "## Constructors That Fit the Call Site\nStruct fields can declare **defaults** — `int hp = 100;` — and construction accepts both styles you know from functions:\n\n```\nstruct Player:\n    str name;\n    int hp = 100;\n    int level = 1;\nend:\n\na = Player(\"Rex\");                    # positional: the rest default\nb = Player(name = \"Kim\", hp = 80);    # named, any order\nc = Player(level = 5, name = \"Zed\");  # defaults fill the gaps\n\nprint f\"{a.name} {a.hp} {a.level}\";   # Rex 100 1\n```\n\nJust like function parameters, defaults make construction concise — you only mention what differs from the norm.\n\n### Your task\nWrite the `Player` struct (defaults: hp 100, level 1) so the starter's three constructions print exactly:\n\n```\nRex 100 1\nKim 80 1\nZed 100 5\n```",
+      "expected_stdout": "Rex 100 1\nKim 80 1\nZed 100 5",
+      "flags": [
+        "--deny",
+        "all"
+      ],
+      "hints": [
+        "Declaration order: `str name;` then `int hp = 100;` then `int level = 1;`",
+        "Every print is an f-string joining the three fields with spaces.",
+        "The third call passes `level` FIRST by name — named construction makes order irrelevant."
+      ],
+      "id": "064",
+      "module": 7,
+      "module_title": "Structs & Enums",
+      "playground": true,
+      "solution_code": "struct Player:\n    str name;\n    int hp = 100;\n    int level = 1;\nend:\n\na = Player(\"Rex\");\nb = Player(name = \"Kim\", hp = 80);\nc = Player(level = 5, name = \"Zed\");\nprint f\"{a.name} {a.hp} {a.level}\";\nprint f\"{b.name} {b.hp} {b.level}\";\nprint f\"{c.name} {c.hp} {c.level}\";\n",
+      "starter_code": "# Write the Player struct here: str name, int hp = 100, int level = 1.\n\na = Player(\"Rex\");\nb = Player(name = \"Kim\", hp = 80);\nc = Player(level = 5, name = \"Zed\");\nprint f\"{a.name} {a.hp} {a.level}\";\nprint f\"{b.name} {b.hp} {b.level}\";\nprint f\"{c.name} {c.hp} {c.level}\";\n",
+      "title": "Field Defaults & Named Construction",
+      "type": "code"
+    },
+    {
+      "body_md": "## Assignment Copies\nAssigning a struct to a new variable makes a **real copy** — mutating the copy never touches the original:\n\n```\np = Player(\"Ada\");\nbackup = p;          # a real copy\np.hit(30);\n\nprint p.hp;          # 70  — the hit landed on p\nprint backup.hp;     # 100 — backup is untouched\n```\n\nThis is **Copy-on-Write**: values are shared behind the scenes for cheapness, but the moment someone mutates a shared value, the mutator gets its own private copy first. You get reference-counting efficiency with none of the aliasing bugs that plague shared-mutable languages — no `&`, no clones, no surprises.\n\n### Your task\nWith the starter's `Player` and `p = Player(\"Ada\");`: store `backup = p;`, call `p.hit(30);`, then print `p.hp` and `backup.hp`:\n\n```\n70\n100\n```",
+      "expected_stdout": "70\n100",
+      "flags": [
+        "--deny",
+        "all"
+      ],
+      "hints": [
+        "Order: build `p`, copy to `backup`, THEN hit.",
+        "The `hit` method is given — one call: `p.hit(30);`",
+        "If the two prints showed the same number, that would be an aliasing bug — Gary makes it impossible."
+      ],
+      "id": "065",
+      "module": 7,
+      "module_title": "Structs & Enums",
+      "playground": true,
+      "solution_code": "struct Player:\n    str name;\n    int hp = 100;\n\n    fx hit(self, int dmg):\n        self.hp = self.hp - dmg;\n    end:\nend:\n\np = Player(\"Ada\");\n\nbackup = p;\np.hit(30);\nprint p.hp;\nprint backup.hp;\n",
+      "starter_code": "struct Player:\n    str name;\n    int hp = 100;\n\n    fx hit(self, int dmg):\n        self.hp = self.hp - dmg;\n    end:\nend:\n\np = Player(\"Ada\");\n\n# 1. store a copy of p in a variable named 'backup'\n# 2. hit p for 30 damage\n# 3. print p.hp (70) and backup.hp (100)\n",
+      "title": "Copy-on-Write: Aliasing Is Impossible",
+      "type": "code"
+    },
+    {
+      "body_md": "## Stack-Born Types\nA **`value struct`** is the performance twin of `struct`: its fields live directly on the stack with **zero heap allocation and zero reference counting**. Perfect for small math types that live and die inside hot loops — vectors, colors, physics state.\n\n```\nvalue struct Vec2:\n    float x;\n    float y;\n\n    fx scaled(self, float k) -> Vec2:\n        ret Vec2(self.x * k, self.y * k);\n    end:\nend:\n\nv = Vec2(1.5, 2.0);\nw = v.scaled(2.0);\nprint w.x;    # 3.0\nprint w.y;    # 4.0\n```\n\nTwo rules: all fields must be scalar/value types, and since there's no mutation, methods that \"change\" a Vec2 **return a new one** (functional style — see `scaled`).\n\n### Your task\nWrite the `Vec2` above so the starter's calls print exactly:\n\n```\n3.0\n4.0\n```",
+      "expected_stdout": "3.0\n4.0",
+      "flags": [
+        "--deny",
+        "all"
+      ],
+      "hints": [
+        "Declaration: `value struct Vec2:` — note the two keywords — with `float x;` and `float y;`.",
+        "`scaled` multiplies BOTH fields by `k` and returns a NEW Vec2: `ret Vec2(self.x * k, self.y * k);`",
+        "Floats print with their decimal point — 3.0, not 3."
+      ],
+      "id": "066",
+      "module": 7,
+      "module_title": "Structs & Enums",
+      "playground": true,
+      "solution_code": "value struct Vec2:\n    float x;\n    float y;\n\n    fx scaled(self, float k) -> Vec2:\n        ret Vec2(self.x * k, self.y * k);\n    end:\nend:\n\nv = Vec2(1.5, 2.0);\nw = v.scaled(2.0);\nprint w.x;\nprint w.y;\n",
+      "starter_code": "# Write value struct Vec2 here: float x, float y, and a scaled(self, k)\n# method that returns a NEW Vec2 with both fields multiplied by k.\n\nv = Vec2(1.5, 2.0);\nw = v.scaled(2.0);\nprint w.x;\nprint w.y;\n",
+      "title": "value struct: Zero-Allocation Math",
+      "type": "code"
+    },
+    {
+      "body_md": "## Either/Or, Compiler-Checked\nAn `enum` is a named set of variants — variants end with `;`:\n\n```\nenum State:\n    Idle;\n    Run;\nend:\n\ns = State.Run;\nprint s;                  # State.Run\nprint s == State.Idle;    # false — enums compare by value\n```\n\nTo act on an enum, `match` it — arms are `case Variant:` (NOT `=>`):\n\n```\nfx describe(State s) -> str:\n    match s:\n        case State.Idle:\n            ret \"waiting\";\n        case State.Run:\n            ret \"running\";\n    end:\nend:\n\nprint describe(s);        # running\n```\n\nThe killer feature: the match must cover **every** variant. Delete an arm and the compile fails — `Non-exhaustive match on enum 'State'` names the missing one. Whole categories of forgotten-case bugs are now impossible.\n\nThis exercise needs the real compiler (the browser sandbox doesn't cover enums) — run it with `gary run --deny all state.gary`.\n\n### Your task\nWrite the `State` enum and `describe` above so the starter prints exactly:\n\n```\nState.Run\nrunning\nfalse\n```",
+      "expected_stdout": "State.Run\nrunning\nfalse",
+      "flags": [
+        "--deny",
+        "all"
+      ],
+      "hints": [
+        "Variants are semicolon-terminated: `Idle;` then `Run;` — the block closes with `end:`.",
+        "Match arms are `case State.Idle:` with an indented `ret` — never `=>`.",
+        "Line 3 compares `s == State.Idle` — s is State.Run, so it prints false."
+      ],
+      "id": "067",
+      "module": 7,
+      "module_title": "Structs & Enums",
+      "solution_code": "enum State:\n    Idle;\n    Run;\nend:\n\nfx describe(State s) -> str:\n    match s:\n        case State.Idle:\n            ret \"waiting\";\n        case State.Run:\n            ret \"running\";\n    end:\nend:\n\ns = State.Run;\nprint s;\nprint describe(s);\nprint s == State.Idle;\n",
+      "starter_code": "# 1. Declare enum State with variants Idle and Run (semicolon-terminated).\n# 2. Write fx describe(State s) -> str that matches both variants\n#    and rets \"waiting\" / \"running\".\ns = State.Run;\nprint s;\nprint describe(s);\nprint s == State.Idle;\n",
+      "title": "Enums & Exhaustive match",
+      "type": "code"
+    },
+    {
+      "body_md": "## Variants That Carry Data\nEnum variants can carry values — a tagged union, the safe version of C unions:\n\n```\nenum Shape:\n    Point;\n    Circle(int);        # carries a radius\n    Rect(int, int);     # carries width and height\nend:\n```\n\n`match` arms **destructure** payloads into bindings, which are usable inside the arm:\n\n```\nfx area(Shape s) -> int:\n    match s:\n        case Shape.Point:\n            ret 0;\n        case Shape.Circle(r):\n            ret 3 * r * r;\n        case Shape.Rect(w, h):\n            ret w * h;\n    end:\nend:\n\nprint area(Shape.Rect(4, 5));   # 20 — w=4, h=5 flow into the arm\nprint area(Shape.Circle(2));    # 12\nprint area(Shape.Point);        # 0\n```\n\nOne function, three different shapes, three different data layouts — and the compiler guarantees no variant is forgotten.\n\nThis exercise needs the real compiler — run it with `gary run --deny all shapes.gary`.\n\n### Your task\nWrite `Shape` and `area` as above so the starter prints exactly:\n\n```\n20\n12\n0\n```",
+      "expected_stdout": "20\n12\n0",
+      "flags": [
+        "--deny",
+        "all"
+      ],
+      "hints": [
+        "Variant declarations carry their payload TYPES: `Circle(int);`, `Rect(int, int);`",
+        "Match arms carry the binding NAMES: `case Shape.Circle(r):` gives you `r` inside the arm.",
+        "`Point` has no payload — its arm needs no bindings at all."
+      ],
+      "id": "068",
+      "module": 7,
+      "module_title": "Structs & Enums",
+      "solution_code": "enum Shape:\n    Point;\n    Circle(int);\n    Rect(int, int);\nend:\n\nfx area(Shape s) -> int:\n    match s:\n        case Shape.Point:\n            ret 0;\n        case Shape.Circle(r):\n            ret 3 * r * r;\n        case Shape.Rect(w, h):\n            ret w * h;\n    end:\nend:\n\nprint area(Shape.Rect(4, 5));\nprint area(Shape.Circle(2));\nprint area(Shape.Point);\n",
+      "starter_code": "# 1. Declare enum Shape with: Point; Circle(int); Rect(int, int);\n# 2. Write fx area(Shape s) -> int matching all three variants:\n#    Point -> 0, Circle(r) -> 3 * r * r, Rect(w, h) -> w * h.\nprint area(Shape.Rect(4, 5));\nprint area(Shape.Circle(2));\nprint area(Shape.Point);\n",
+      "title": "Enum Payloads & Destructuring",
+      "type": "code"
+    },
+    {
+      "body_md": "## Composing What You've Built\nA real calculation pipeline: build shapes, compute each area through the payload-matching `area` function, then sum the results with the accumulator pattern from Module 3.\n\n```\ntotal = 0;\nfor s in shapes:            # if shapes were a list... but enums in lists\n    total = total + area(s);\nend:                        # is a later-module topic — so call directly:\n\ntotal = area(Shape.Rect(3, 4)) + area(Shape.Circle(1)) + area(Shape.Point);\nprint total;                # 12 + 3 + 0 = 15\n```\n\nReusing `area` for every shape is the whole point of Module 4's refactor lesson: one match, many shapes, zero duplicated branch logic.\n\nThis exercise needs the real compiler — run it with `gary run --deny all total.gary`.\n\n### Your task\nWrite `Shape` (as in the previous lesson) and `area`, then print each area and the grand total — exactly:\n\n```\n12\n3\n0\n15\n```\n\n(Rect(3, 4) → 12, Circle(1) → 3, Point → 0, then their sum.)",
+      "expected_stdout": "12\n3\n0\n15",
+      "flags": [
+        "--deny",
+        "all"
+      ],
+      "hints": [
+        "Reuse your previous `area` unchanged — that's the point of functions.",
+        "Print the three areas in order: Rect(3, 4), Circle(1), Point.",
+        "The total line sums the three calls directly in one expression."
+      ],
+      "id": "069",
+      "module": 7,
+      "module_title": "Structs & Enums",
+      "solution_code": "enum Shape:\n    Point;\n    Circle(int);\n    Rect(int, int);\nend:\n\nfx area(Shape s) -> int:\n    match s:\n        case Shape.Point:\n            ret 0;\n        case Shape.Circle(r):\n            ret 3 * r * r;\n        case Shape.Rect(w, h):\n            ret w * h;\n    end:\nend:\n\nprint area(Shape.Rect(3, 4));\nprint area(Shape.Circle(1));\nprint area(Shape.Point);\nprint area(Shape.Rect(3, 4)) + area(Shape.Circle(1)) + area(Shape.Point);\n",
+      "starter_code": "# 1. Declare enum Shape: Point; Circle(int); Rect(int, int);\n# 2. Write fx area(Shape s) -> int (same as the last lesson).\n# 3. Print area of Rect(3, 4), Circle(1), Point — then their sum (15).\n",
+      "title": "Mini-Project: Shape Calculator",
+      "type": "code"
+    },
+    {
+      "body_md": "Six checks over Module 7: structs, value structs, Copy-on-Write, immutability, and enum matching.",
+      "id": "070",
+      "module": 7,
+      "module_title": "Structs & Enums",
+      "questions": [
+        {
+          "answer_index": 1,
+          "explanation": "Structs follow the golden rule: `:` opens, `end:` closes, every field ends with `;`. Curly braces are reserved for map literals and f-strings.",
+          "options": [
+            "`struct Item { str name; int price; }`",
+            "`struct Item: str name; int price; end:`",
+            "`struct Item: str name, int price end:`",
+            "`class Item: str name; int price; end:`"
+          ],
+          "prompt": "Which struct declaration is correct Gary?"
+        },
+        {
+          "answer_index": 1,
+          "explanation": "Copy-on-Write: `backup = p` is a real copy. The later `hit` mutates only `p`. Aliasing bugs like two names sharing one mutating value are impossible.",
+          "options": [
+            "70",
+            "100",
+            "30",
+            "a reference to p — also 70"
+          ],
+          "prompt": "After `p = Player(\"Ada\"); backup = p; p.hit(30);` — what is `backup.hp` (starting hp 100)?"
+        },
+        {
+          "answer_index": 1,
+          "explanation": "`value struct` fields live directly on the stack — zero heap, zero ARC overhead. That's why methods return new values instead of mutating: `v.scaled(2.0)` gives you back a fresh Vec2.",
+          "options": [
+            "Storing many unrelated types in one field",
+            "Zero-allocation stack types for hot-loop math — no heap, no reference counting",
+            "Structs that can never be copied",
+            "Networking payloads"
+          ],
+          "prompt": "What is a `value struct` for?"
+        },
+        {
+          "answer_index": 2,
+          "explanation": "The compiler tracks which methods mutate. Calling one through an `imut` binding is rejected at compile time — the transitive purity guarantee from Module 2, extended to methods.",
+          "options": [
+            "It works; imut only stops reassignment",
+            "Runtime panic at the hit call",
+            "Compile error: Cannot call mutating method 'Player.hit' on immutable variable 'p'",
+            "The hit applies to a copy silently"
+          ],
+          "prompt": "`imut p = Player(\"Ada\");` then `p.hit(10);` (hit mutates self) — what happens?"
+        },
+        {
+          "answer_index": 1,
+          "explanation": "Variants are `;`-terminated, and match arms are `case VariantName.Variant:` — never `=>` and no bare variant name (it's `State.Menu`, qualified).",
+          "options": [
+            "Variants `Menu, Playing` and arm `case Menu:`",
+            "Variants `Menu; Playing;` and arm `case State.Menu:`",
+            "Variants `Menu; Playing;` and arm `State.Menu => ...`",
+            "Variants `Menu; Playing` and arm `when State.Menu:`"
+          ],
+          "prompt": "Which enum declaration and match arm are written correctly?"
+        },
+        {
+          "answer_index": 1,
+          "explanation": "Payload destructuring: the arm names bindings in parentheses, one per payload value — `case Shape.Circle(r):` lets the arm compute with `r` directly.",
+          "options": [
+            "`case Shape.Circle:` — the int arrives separately",
+            "`case Shape.Circle(r):` — the payload binds to `r` inside the arm",
+            "`case Circle as r:`",
+            "`case Shape(int r):`"
+          ],
+          "prompt": "A variant is declared `Circle(int);` — what does the match arm give you?"
+        }
+      ],
+      "title": "Module 7 Review",
+      "type": "quiz"
+    },
+    {
+      "body_md": "## No Result&lt;T, E&gt;, No .unwrap()\nGary splits failures into two tiers and enforces both at compile time:\n\n**Tier 1 — recoverable (`fail`)**: expected conditions (file missing, bad input). A function declares `-> int?`, raises with `fail \"msg\";`, and the CALLER is forced to handle it — `??`, `try expr`, or `try: ... catch e:`. Ignoring a fallible call is a **compile error**, not a runtime surprise.\n\n**Tier 2 — unrecoverable (`panic`)**: broken invariants (impossible states, contract violations). Panics abort immediately — that's the point. The runtime adds its own tier-2 guards: bounds-checked indexing, overflow checks, recursion depth.\n\nThe toolbox this module covers: `??` fallback · `try: ... catch e:` blocks · `?` propagation · `assert(cond, msg)` contracts.",
+      "diagram_svg": "<svg viewBox='0 0 760 200' xmlns='http://www.w3.org/2000/svg'><defs><style>.r{fill:#161922;stroke:#ff7b72;stroke-width:2}.y{fill:#161922;stroke:#f7b955;stroke-width:2}.lbl{fill:#e6eaf2;font:600 13px monospace;text-anchor:middle}.sub{fill:#9aa4b8;font:11px system-ui;text-anchor:middle}</style></defs><rect class='y' x='15' y='20' width='350' height='160'/><text class='lbl' x='190' y='48'>fail \"msg\";  — recoverable</text><text class='sub' x='190' y='74'>expected conditions, bad input</text><text class='sub' x='190' y='96'>-&gt; int? marks the function fallible</text><text class='sub' x='190' y='118'>caller MUST handle: ?? / try / catch</text><text class='sub' x='190' y='140'>unhandled = COMPILE ERROR</text><rect class='r' x='395' y='20' width='350' height='160'/><text class='lbl' x='570' y='48'>panic \"msg\";  — unrecoverable</text><text class='sub' x='570' y='74'>broken invariants, impossible states</text><text class='sub' x='570' y='96'>aborts immediately — on purpose</text><text class='sub' x='570' y='118'>runtime guards join in: bounds,</text><text class='sub' x='570' y='140'>overflow, recursion depth</text></svg>",
+      "id": "071",
+      "module": 8,
+      "module_title": "Errors & Robustness",
+      "title": "Two-Tier Errors: The Map",
+      "type": "visual"
+    },
+    {
+      "body_md": "## Fallible Functions\nAppend `?` to a return type and the function becomes **fallible** — it returns a value OR an error, raised with `fail`:\n\n```\nfx safe_div(int a, int b) -> int?:\n    if b == 0:\n        fail \"division by zero\";\n    end:\n    ret a / b;\nend:\n```\n\nNow the interesting part — calling `safe_div(10, 2);` bare **does not compile**:\n\n`error[compile]: Unhandled fallible call to 'safe_div'. Handle it with 'or <default>', 'try'/'?', or inside a 'try: ... catch e: ... end:' block.`\n\nThe one-line handler is `??`, which evaluates its right side ONLY when the left side failed:\n\n```\nprint safe_div(10, 2) ?? -1;   # 5   — succeeded, fallback unused\nprint safe_div(10, 0) ?? -1;   # -1  — failed, fallback kicked in\n```\n\nThis exercise needs the real compiler (the browser sandbox doesn't cover error handling) — run it with `gary run --deny all div.gary`.\n\n### Your task\nWrite `safe_div` exactly as above, then print both calls with `?? -1` fallbacks:\n\n```\n5\n-1\n```",
+      "expected_stdout": "5\n-1",
+      "flags": [
+        "--deny",
+        "all"
+      ],
+      "hints": [
+        "Signature: `fx safe_div(int a, int b) -> int?:` — the `?` after `int` is what makes it fallible.",
+        "Guard: `if b == 0: fail \"division by zero\"; end:` then `ret a / b;`",
+        "EVERY call must end with `?? -1` — even the one that succeeds. The compiler insists."
+      ],
+      "id": "072",
+      "module": 8,
+      "module_title": "Errors & Robustness",
+      "solution_code": "fx safe_div(int a, int b) -> int?:\n    if b == 0:\n        fail \"division by zero\";\n    end:\n    ret a / b;\nend:\n\nprint safe_div(10, 2) ?? -1;\nprint safe_div(10, 0) ?? -1;\n",
+      "starter_code": "# 1. Write fx safe_div(int a, int b) -> int? — fail on b == 0, else ret a / b.\n# 2. Print safe_div(10, 2) with a ?? -1 fallback   -> 5\n# 3. Print safe_div(10, 0) with a ?? -1 fallback   -> -1\n",
+      "title": "fail & the ?? Fallback",
+      "type": "code"
+    },
+    {
+      "body_md": "## Handling Several Fallible Calls Together\n`??` handles one call. A `try:` block wraps a whole section — if ANY fallible call inside fails, control jumps to `catch` with the error message bound to `e`:\n\n```\nfx safe_div(int a, int b) -> int?:\n    if b == 0:\n        fail \"division by zero\";\n    end:\n    ret a / b;\nend:\n\ntry:\n    v = try safe_div(10, 0);   # inner 'try' marks the call as handled-in-here\n    print v;                   # skipped when the call fails\n\ncatch e:\n    print f\"caught: {e}\";      # e is the error message, immutable\nend:\n```\n\nOutput: `caught: division by zero` — the `print v;` never runs. Note the small `try` keyword before the fallible call: it tells the compiler \"the surrounding block handles this one.\"\n\nThis exercise needs the real compiler — run it with `gary run --deny all catch.gary`.\n\n### Your task\nWrite `safe_div` and the block above so the program prints exactly:\n\n```\ncaught: division by zero\n```",
+      "expected_stdout": "caught: division by zero",
+      "flags": [
+        "--deny",
+        "all"
+      ],
+      "hints": [
+        "Structure: `try:` opens, `catch e:` receives the failure, `end:` closes.",
+        "Inside the try block, the call needs the small `try` prefix: `v = try safe_div(10, 0);`",
+        "The success path (`print v;`) sits inside the try block — it simply never runs here."
+      ],
+      "id": "073",
+      "module": 8,
+      "module_title": "Errors & Robustness",
+      "solution_code": "fx safe_div(int a, int b) -> int?:\n    if b == 0:\n        fail \"division by zero\";\n    end:\n    ret a / b;\nend:\n\ntry:\n    v = try safe_div(10, 0);\n    print v;\ncatch e:\n    print f\"caught: {e}\";\nend:\n",
+      "starter_code": "# 1. Write fx safe_div(int a, int b) -> int? (fail on b == 0).\n# 2. Wrap a call in try:/catch e: so the program prints exactly:\n#    caught: division by zero\n",
+      "title": "try: ... catch e:",
+      "type": "code"
+    },
+    {
+      "body_md": "## ? — Handle It One Level Up\nWhen a function can't fix an error itself, it forwards it. Postfix `?` (or the `try` prefix) on a fallible call means: *if this fails, return the error from MY function too* — which only compiles because my function is also fallible:\n\n```\nfx safe_div(int a, int b) -> int?:\n    if b == 0:\n        fail \"division by zero\";\n    end:\n    ret a / b;\nend:\n\nfx double_half(int a, int b) -> int?:\n    q = safe_div(a, b)?;    # failure here exits double_half as an error\n    ret q * 2;\nend:\n\nprint double_half(10, 2) ?? -9;   # 10 — q was 5, doubled\nprint double_half(7, 0) ?? -9;    # -9 — the error bubbled up from safe_div\n```\n\nOne `?` character replaces pages of manual error plumbing: `safe_div` raises, `double_half` forwards, and only the outermost caller writes a handler.\n\nThis exercise needs the real compiler — run it with `gary run --deny all pipeline.gary`.\n\n### Your task\nWrite both functions as above so the program prints exactly:\n\n```\n10\n-9\n```",
+      "expected_stdout": "10\n-9",
+      "flags": [
+        "--deny",
+        "all"
+      ],
+      "hints": [
+        "`double_half` is `-> int?` — that's what makes the `?` propagation legal inside it.",
+        "Body: `q = safe_div(a, b)?;` then `ret q * 2;`",
+        "Both prints need their own `?? -9` fallback — they're the outermost handlers."
+      ],
+      "id": "074",
+      "module": 8,
+      "module_title": "Errors & Robustness",
+      "solution_code": "fx safe_div(int a, int b) -> int?:\n    if b == 0:\n        fail \"division by zero\";\n    end:\n    ret a / b;\nend:\n\nfx double_half(int a, int b) -> int?:\n    q = safe_div(a, b)?;\n    ret q * 2;\nend:\n\nprint double_half(10, 2) ?? -9;\nprint double_half(7, 0) ?? -9;\n",
+      "starter_code": "# 1. Write fx safe_div(int a, int b) -> int? (fail on b == 0).\n# 2. Write fx double_half(int a, int b) -> int? that propagates with ?\n#    (q = safe_div(a, b)?;) and returns q * 2.\n# 3. Print double_half(10, 2) ?? -9   -> 10\n# 4. Print double_half(7, 0) ?? -9    -> -9\n",
+      "title": "Propagation: Passing Errors Upward",
+      "type": "code"
+    },
+    {
+      "body_md": "## Choosing the Right Tier\nThe line between the two tiers is a design decision:\n\n- **`fail`** — the caller might want to do something about it. `age = 200` is *data you can react to*.\n- **`panic`** — continuing would be lying. `age = -5` in a system that reads ages from a validated profile isn't a \"condition\", it's a broken invariant. Panic aborts immediately; there is no catch.\n\n`assert(cond, msg);` is panic with intent: a **contract check** at the top of a function. It prints nothing on success and aborts with `Runtime panic: <msg>` on failure — which also makes it the hidden-test mechanism the learning app itself uses.\n\n```\nfx check_age(int age) -> int?:\n    if age > 150:\n        fail \"age out of range\";      # recoverable: caller may retry\n    end:\n    ret age;\nend:\n\nprint check_age(30) ?? -1;            # 30\nprint check_age(200) ?? -1;           # -1\n```\n\nThis exercise needs the real compiler — run it with `gary run --deny all age.gary`.\n\n### Your task\nWrite `check_age` as above (with its `fail` guard) so the program prints exactly:\n\n```\n30\n-1\n```\n\nFor extra credit, add `assert(age >= 0, \"negative age is a bug\");` as the FIRST line of the function — the contract for the truly impossible case.",
+      "expected_stdout": "30\n-1",
+      "flags": [
+        "--deny",
+        "all"
+      ],
+      "hints": [
+        "Signature `-> int?`, guard `if age > 150: fail \"age out of range\"; end:`, then `ret age;`",
+        "`assert(age >= 0, \"negative age is a bug\");` — place it before the range check.",
+        "Never call the panic path yourself here — `check_age(-5)` would abort the whole program."
+      ],
+      "id": "075",
+      "module": 8,
+      "module_title": "Errors & Robustness",
+      "solution_code": "fx check_age(int age) -> int?:\n    assert(age >= 0, \"negative age is a bug\");\n    if age > 150:\n        fail \"age out of range\";\n    end:\n    ret age;\nend:\n\nprint check_age(30) ?? -1;\nprint check_age(200) ?? -1;\n",
+      "starter_code": "# 1. Write fx check_age(int age) -> int?:\n#    - first line: assert(age >= 0, \"negative age is a bug\");  <- contract\n#    - if age > 150: fail \"age out of range\";                   <- recoverable\n#    - ret age\n# 2. Print check_age(30) ?? -1   -> 30\n# 3. Print check_age(200) ?? -1  -> -1\n",
+      "title": "panic vs fail & assert",
+      "type": "code"
     }
   ],
   "modules": [
@@ -1394,6 +1976,18 @@
     {
       "id": 5,
       "title": "Collections"
+    },
+    {
+      "id": 6,
+      "title": "Strings"
+    },
+    {
+      "id": 7,
+      "title": "Structs & Enums"
+    },
+    {
+      "id": 8,
+      "title": "Errors & Robustness"
     }
   ]
 }
