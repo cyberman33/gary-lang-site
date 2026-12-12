@@ -230,6 +230,8 @@ gary check hello.gary           # type-check & security-check`;
 
 const CLI: [string, string][] = [
   ["gary run app.gary", "compile & execute in RAM via the Cranelift JIT — instant feedback"],
+  ["gary run --release app.gary", "pure-C native pipeline: the self-hosted garyc emits C99 and a bundled gcc builds it (Windows: zero setup)"],
+  ["gary run --jit app.gary", "force the Cranelift JIT — --jit --release is release-optimized"],
   ["gary build app.gary -o app", "fuse the project into one standalone native binary"],
   ["gary check app.gary", "type-check & capability security-check without running"],
   ["gary ir app.gary", "dump the generated Cranelift IR"],
@@ -320,8 +322,8 @@ export default function Home() {
               </a>
             </div>
             <div className="mt-10 flex flex-wrap gap-x-8 gap-y-2 text-sm text-mist">
-              <div><span className="font-semibold text-paper">138</span> end-to-end integration tests</div>
-              <div><span className="font-semibold text-paper">Win · Linux · macOS</span> binaries</div>
+              <div><span className="font-semibold text-paper">140</span> end-to-end integration tests</div>
+              <div><span className="font-semibold text-paper">Win · Linux</span> binaries</div>
               <div><span className="font-semibold text-paper">ms-fast</span> gary run, in RAM</div>
             </div>
           </div>
@@ -387,7 +389,7 @@ export default function Home() {
             Serious machinery, minus the ceremony.
           </h2>
           <p className="mt-3 max-w-2xl text-mist">
-            Everything below is live in Gary {GARY_VERSION} — backed by 138 end-to-end
+            Everything below is live in Gary {GARY_VERSION} — backed by 140 end-to-end
             integration tests covering memory safety, arena escape promotion, value
             semantics, SIMD, multi-core tasks, GPU compute, windowing, capability
             sandboxing, C FFI, and standalone builds.
@@ -517,9 +519,12 @@ export default function Home() {
                 <div>
                   <h3 className="font-semibold">Grab a release binary</h3>
                   <p className="mt-1.5 text-sm leading-relaxed text-mist">
-                    Ready-to-run compilers for Windows x64 (installer or portable zip),
-                    Linux x64 (<Code>.deb</Code> or binary), macOS ARM64 and macOS x64.
-                    Each release includes SHA-256 checksums.{" "}
+                    Windows x64: <Code>Gary-*-Setup.exe</Code> with the MinGW C compiler
+                    bundled — the native <Code>--release</Code> pipeline works with zero
+                    external setup — or a portable zip. Linux x64: a static musl binary
+                    (runs on any distro), a glibc build (Mint 21+/Debian 12+), or a bundle
+                    tarball with the self-hosted <Code>garyc</Code>. Every release includes
+                    SHA-256 checksums.{" "}
                     <a
                       href={`${GITHUB_URL}/releases`}
                       className="text-gary-300 underline underline-offset-4 hover:text-gary-100"
