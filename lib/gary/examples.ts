@@ -1,4 +1,5 @@
-// The official Gary example files, verbatim from the Gary repository examples/.
+// Hand-written Gary examples for the tour. Every one runs in the browser
+// sandbox (lib/gary/interp) — scripts/test-gary.ts asserts their outputs.
 
 export interface GaryExample {
   file: string;

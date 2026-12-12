@@ -19,6 +19,8 @@ jobs:
         with:
           node-version: 22
       - run: npm install
+      - name: Interpreter + curriculum tests
+        run: npm test
       - run: npm run build:static
         env:
           STATIC_EXPORT: "1"

@@ -24,7 +24,7 @@ export function CodeBlock({
   const html = highlightGary(code);
   const lines = code.split("\n").length;
   return (
-    <div className={`overflow-hidden rounded-xl border border-line bg-code ${className}`}>
+    <div className={`contain-inline-size overflow-hidden rounded-xl border border-line bg-code ${className}`}>
       {title && (
         <div className="flex items-center gap-3 border-b border-line bg-white/[0.02] px-4 py-2.5">
           <Dots />
@@ -42,7 +42,7 @@ export function CodeBlock({
             ))}
           </div>
         )}
-        <pre className="flex-1 px-4 py-4 font-mono text-[13px] leading-6 text-paper/90">
+        <pre className="min-w-0 flex-1 px-4 py-4 font-mono text-[13px] leading-6 text-paper/90">
           <code dangerouslySetInnerHTML={{ __html: html }} />
         </pre>
       </div>

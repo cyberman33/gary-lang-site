@@ -2,7 +2,7 @@
 //   or → and → comparisons → + - → * / % → unary (-, not) → postfix (.field, .method(), [idx]) → primary
 // Blocks open with ':' and close with 'end:'.
 
-import { Tok, GaryLexError } from "./lexer";
+import { Tok, GaryLexError } from "./lexer.ts";
 
 export class GaryParseError extends Error {
   line: number;

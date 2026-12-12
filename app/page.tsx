@@ -2,9 +2,17 @@ import { GaryLogo } from "@/components/GaryLogo";
 import { CodeBlock } from "@/components/CodeBlock";
 import { TourTabs } from "@/components/TourTabs";
 import { Playground } from "@/components/Playground";
+import { Navbar } from "@/components/Navbar";
+import { Footer } from "@/components/Footer";
 import { highlightGary } from "@/lib/gary/highlight";
 import { EXAMPLES } from "@/lib/gary/examples";
-import { GITHUB_URL, GARY_VERSION } from "@/lib/site";
+import {
+  GARY_VERSION,
+  RELEASE_ASSETS,
+  RELEASE_URL,
+  TEST_COUNT,
+  releaseAssetUrl,
+} from "@/lib/site";
 
 function Code({ children }: { children: React.ReactNode }) {
   return (
@@ -162,8 +170,8 @@ const FEATURES = [
     desc: (
       <>
         <Code>import gpu;</Code> runs WGSL compute shaders and <Code>import window;</Code>{" "}
-        opens a hardware-accelerated 2D window with input — on Vulkan, DX12, OpenGL
-        and Metal across Windows, Linux and macOS.
+        opens a hardware-accelerated 2D window with input — on Vulkan, DX12 and
+        OpenGL, shipping in the Windows and Linux binaries.
       </>
     ),
   },
@@ -253,32 +261,7 @@ export default function Home() {
   return (
     <main>
       {/* ---------- nav ---------- */}
-      <header className="sticky top-0 z-40 border-b border-line bg-ink/85 backdrop-blur">
-        <div className="mx-auto flex h-16 max-w-6xl items-center gap-8 px-6">
-          <a href="#" className="flex items-center gap-2.5">
-            <GaryLogo size={26} />
-            <span className="text-lg font-bold tracking-tight">Gary</span>
-            <span className="rounded-full border border-gary-500/30 bg-gary-500/10 px-2 py-0.5 font-mono text-[11px] text-gary-300">
-              v{GARY_VERSION}
-            </span>
-          </a>
-          <nav className="hidden items-center gap-7 text-sm text-mist md:flex">
-            <a href="#features" className="transition-colors hover:text-paper">Features</a>
-            <a href="#tour" className="transition-colors hover:text-paper">Tour</a>
-            <a href="#try" className="transition-colors hover:text-paper">Playground</a>
-            <a href="#install" className="transition-colors hover:text-paper">Install</a>
-          </nav>
-          <a
-            href={GITHUB_URL}
-            className="ml-auto inline-flex items-center gap-2 rounded-lg border border-line px-3 py-1.5 text-sm text-mist transition-colors hover:border-gary-500/50 hover:text-paper"
-          >
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-              <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0016 8c0-4.42-3.58-8-8-8z" />
-            </svg>
-            GitHub
-          </a>
-        </div>
-      </header>
+      <Navbar />
 
       {/* ---------- hero ---------- */}
       <section className="relative overflow-hidden">
@@ -287,8 +270,8 @@ export default function Home() {
           className="absolute -top-48 right-[-100px] h-[520px] w-[520px] rounded-full bg-gary-600/20 blur-[140px]"
           aria-hidden="true"
         />
-        <div className="relative mx-auto grid max-w-6xl gap-14 px-6 pb-20 pt-16 lg:grid-cols-[1.05fr,0.95fr] lg:items-center lg:pt-24">
-          <div className="animate-fade-up">
+        <div className="relative mx-auto grid max-w-6xl gap-14 px-6 pb-20 pt-16 lg:grid-cols-[1.05fr_0.95fr] lg:items-center lg:pt-24">
+          <div className="min-w-0 animate-fade-up">
             <span className="inline-flex items-center gap-2 rounded-full border border-gary-500/30 bg-gary-500/10 px-3 py-1 text-xs font-medium text-gary-300">
               <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-gary-400" aria-hidden="true" />
               v{GARY_VERSION} · MIT licensed · natively compiled
@@ -322,13 +305,13 @@ export default function Home() {
               </a>
             </div>
             <div className="mt-10 flex flex-wrap gap-x-8 gap-y-2 text-sm text-mist">
-              <div><span className="font-semibold text-paper">140</span> end-to-end integration tests</div>
+              <div><span className="font-semibold text-paper">{TEST_COUNT}</span> end-to-end integration tests</div>
               <div><span className="font-semibold text-paper">Win · Linux</span> binaries</div>
               <div><span className="font-semibold text-paper">ms-fast</span> gary run, in RAM</div>
             </div>
           </div>
 
-          <div className="animate-fade-up delay-2">
+          <div className="min-w-0 animate-fade-up delay-2">
             <div className="relative">
               <div
                 className="absolute -inset-6 rounded-3xl bg-gary-500/10 blur-2xl"
@@ -355,7 +338,7 @@ export default function Home() {
                       <div key={i}>{i + 1}</div>
                     ))}
                   </div>
-                  <pre className="flex-1 px-4 py-4 font-mono text-[13px] leading-6 text-paper/90">
+                  <pre className="min-w-0 flex-1 px-4 py-4 font-mono text-[13px] leading-6 text-paper/90">
                     <code dangerouslySetInnerHTML={{ __html: helloHtml }} />
                   </pre>
                 </div>
@@ -375,7 +358,7 @@ export default function Home() {
               </div>
             </div>
             <p className="mt-4 text-center font-mono text-xs text-mist">
-              01_hello.gary — the complete program. No imports, no main, no setup.
+              The complete program. No imports, no main, no setup.
             </p>
           </div>
         </div>
@@ -389,7 +372,7 @@ export default function Home() {
             Serious machinery, minus the ceremony.
           </h2>
           <p className="mt-3 max-w-2xl text-mist">
-            Everything below is live in Gary {GARY_VERSION} — backed by 140 end-to-end
+            Everything below is live in Gary {GARY_VERSION} — backed by {TEST_COUNT} end-to-end
             integration tests covering memory safety, arena escape promotion, value
             semantics, SIMD, multi-core tasks, GPU compute, windowing, capability
             sandboxing, C FFI, and standalone builds.
@@ -419,8 +402,8 @@ export default function Home() {
             Six files, zero boilerplate.
           </h2>
           <p className="mt-3 max-w-2xl text-mist">
-            These are the actual example files shipped with the Gary repository — and
-            every one of them runs in the playground below.
+            Six hand-written Gary examples — and every one of them runs in the
+            playground below.
           </p>
           <div className="mt-8">
             <TourTabs />
@@ -440,7 +423,7 @@ export default function Home() {
             removes the ceremony. Where release-mode Rust stays silent, Gary refuses to
             compile — or panics cleanly.
           </p>
-          <div className="mt-10 overflow-hidden rounded-2xl border border-line">
+          <div className="thin-scroll mt-10 overflow-x-auto rounded-2xl border border-line">
             <table className="w-full text-sm">
               <thead>
                 <tr className="bg-white/[0.03] text-left">
@@ -511,7 +494,7 @@ export default function Home() {
             One binary. Zero config.
           </h2>
           <div className="mt-10 grid gap-10 lg:grid-cols-2">
-            <div className="space-y-8">
+            <div className="min-w-0 space-y-8">
               <div className="flex gap-4">
                 <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-gary-500/40 bg-gary-500/10 font-mono text-sm text-gary-300">
                   1
@@ -519,20 +502,28 @@ export default function Home() {
                 <div>
                   <h3 className="font-semibold">Grab a release binary</h3>
                   <p className="mt-1.5 text-sm leading-relaxed text-mist">
-                    Windows x64: <Code>Gary-*-Setup.exe</Code> with the MinGW C compiler
-                    bundled — the native <Code>--release</Code> pipeline works with zero
-                    external setup — or a portable zip. Linux x64: a static musl binary
-                    (runs on any distro), a glibc build (Mint 21+/Debian 12+), or a bundle
-                    tarball with the self-hosted <Code>garyc</Code>. Every release includes
-                    SHA-256 checksums.{" "}
+                    Direct downloads for v{GARY_VERSION} (from{" "}
                     <a
-                      href={`${GITHUB_URL}/releases`}
+                      href={RELEASE_URL}
                       className="text-gary-300 underline underline-offset-4 hover:text-gary-100"
                     >
-                      Download from GitHub Releases
+                      GitHub Releases
                     </a>
-                    .
+                    ):
                   </p>
+                  <ul className="mt-3 space-y-1.5 text-sm">
+                    {RELEASE_ASSETS.map((a) => (
+                      <li key={a.file} className="flex flex-col gap-0.5 sm:flex-row sm:items-baseline sm:gap-2">
+                        <a
+                          href={releaseAssetUrl(a.file)}
+                          className="shrink-0 font-mono text-xs text-gary-300 underline underline-offset-4 hover:text-gary-100"
+                        >
+                          {a.file}
+                        </a>
+                        <span className="text-xs leading-relaxed text-mist">{a.note}</span>
+                      </li>
+                    ))}
+                  </ul>
                 </div>
               </div>
               <div className="flex gap-4">
@@ -560,7 +551,7 @@ export default function Home() {
               </div>
             </div>
 
-            <div>
+            <div className="min-w-0">
               <div className="rounded-2xl border border-line bg-panel/70 p-6">
                 <h3 className="font-semibold">The whole CLI</h3>
                 <ul className="mt-4 space-y-3.5">
@@ -590,45 +581,34 @@ export default function Home() {
         </div>
       </section>
 
-      {/* ---------- footer ---------- */}
-      <footer className="border-t border-line">
-        <div className="mx-auto max-w-6xl px-6 py-12">
-          <div className="flex flex-col gap-8 md:flex-row md:items-start md:justify-between">
+      {/* ---------- learn call-out ---------- */}
+      <section className="border-t border-line bg-panel/30">
+        <div className="mx-auto max-w-6xl px-6 py-14">
+          <div className="flex flex-col items-start gap-6 rounded-2xl border border-gary-500/30 bg-gary-500/[0.06] p-8 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <div className="flex items-center gap-2.5">
-                <GaryLogo size={24} />
-                <span className="text-lg font-bold tracking-tight">Gary</span>
-              </div>
-              <p className="mt-3 max-w-sm text-sm leading-relaxed text-mist">
-                A natively compiled, general-purpose language with Python-level
-                ergonomics, memory safety without lifetimes, and zero GC pauses.
+              <Eyebrow>learn gary</Eyebrow>
+              <h2 className="mt-3 text-2xl font-bold tracking-tight sm:text-3xl">
+                New here? Take the interactive curriculum.
+              </h2>
+              <p className="mt-2 max-w-xl text-sm leading-relaxed text-mist">
+                Quizzes and hands-on coding exercises graded by the real compiler —
+                from your first <Code>print</Code> to loops, maps, and match. No
+                install needed to start; every lesson runs in the browser sandbox
+                or the free desktop toolchain.
               </p>
             </div>
-            <nav className="flex flex-wrap gap-x-7 gap-y-2 text-sm text-mist">
-              <a href="#features" className="transition-colors hover:text-paper">Features</a>
-              <a href="#tour" className="transition-colors hover:text-paper">Tour</a>
-              <a href="#try" className="transition-colors hover:text-paper">Playground</a>
-              <a href="#install" className="transition-colors hover:text-paper">Install</a>
-              <a href={GITHUB_URL} className="transition-colors hover:text-paper">GitHub</a>
-            </nav>
-          </div>
-          <div className="mt-10 flex flex-col gap-2 border-t border-line pt-6 text-xs text-mist">
-            <span>
-              Gary is a new, work-in-progress language — expect rough edges,
-              bugs, and breaking changes.
-            </span>
-            <span>
-              Gary was created by a human with AI assistance: the language and
-              this website were built by AI under human direction and guidance.
-            </span>
-            <span>
-              MIT licensed, &copy; 2026 cyberman33. Provided &quot;as is&quot;, without
-              warranty of any kind. Use at your own risk. This site collects no
-              personal data (fonts load from Google Fonts).
-            </span>
+            <a
+              href="/learn"
+              className="shrink-0 rounded-lg bg-gary-500 px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-gary-400"
+            >
+              Start learning →
+            </a>
           </div>
         </div>
-      </footer>
+      </section>
+
+      {/* ---------- footer ---------- */}
+      <Footer />
     </main>
   );
 }

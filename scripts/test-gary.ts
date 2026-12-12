@@ -1,6 +1,8 @@
 // Test harness: run every example through the demo interpreter and check outputs.
-import { runGaryDemo } from "../lib/gary/demo";
-import { EXAMPLES, STRUCT_EXAMPLE } from "../lib/gary/examples";
+// Run via `npm test` (Node >= 22.6 strips types; imports need .ts extensions).
+import { readFileSync } from "node:fs";
+import { runGaryDemo } from "../lib/gary/demo.ts";
+import { EXAMPLES, STRUCT_EXAMPLE } from "../lib/gary/examples.ts";
 
 const all = [...EXAMPLES, STRUCT_EXAMPLE];
 let failures = 0;
@@ -64,6 +66,62 @@ for (const [name, src, re] of errTests) {
 for (const src of ['fail "boom";', 'import math;']) {
   const lines = runGaryDemo(src);
   console.log(`reject -> ${lines.map((l) => l.text).join(" ")}`);
+}
+
+// ---- curriculum checks (lib/learn/lessons.json, synced from gary-learn) ----
+// Every lesson marked `playground: true` must run its STARTER error-free and
+// its SOLUTION to exactly the lesson's expected_stdout in the browser
+// sandbox — that is the promise the /learn page makes to visitors.
+interface LearnLesson {
+  id: string;
+  type: string;
+  playground?: boolean;
+  starter_code?: string;
+  solution_code?: string;
+  expected_stdout?: string;
+}
+const doc = JSON.parse(
+  readFileSync(new URL("../lib/learn/lessons.json", import.meta.url), "utf8"),
+) as { lessons: LearnLesson[] };
+const lessons = doc.lessons ?? [];
+console.log(`\n=== curriculum: ${lessons.length} lessons ===`);
+if (lessons.length === 0) {
+  failures++;
+  console.log("NO LESSONS FOUND — lib/learn/lessons.json is empty or missing");
+}
+for (const lesson of lessons) {
+  if (!lesson.playground) continue;
+  const label = `lesson ${lesson.id}`;
+
+  const starterErrs = runGaryDemo(lesson.starter_code ?? "")
+    .filter((l) => l.type === "err");
+  if (starterErrs.length) {
+    failures++;
+    console.log(
+      `PLAYGROUND FAIL [${label}]: starter errors: ${starterErrs.map((l) => l.text).join(" | ")}`,
+    );
+  }
+
+  const lines = runGaryDemo(lesson.solution_code ?? "");
+  const errs = lines.filter((l) => l.type === "err");
+  const stdout = lines
+    .filter((l) => l.type === "out")
+    .map((l) => l.text)
+    .join("\n")
+    .trim();
+  if (errs.length) {
+    failures++;
+    console.log(
+      `PLAYGROUND FAIL [${label}]: solution errors: ${errs.map((l) => l.text).join(" | ")}`,
+    );
+  } else if (stdout !== (lesson.expected_stdout ?? "").trim()) {
+    failures++;
+    console.log(
+      `PLAYGROUND MISMATCH [${label}]:\n--- got ---\n${stdout}\n--- expected ---\n${lesson.expected_stdout}`,
+    );
+  } else {
+    console.log(`OK playground: ${label}`);
+  }
 }
 
 console.log(failures === 0 ? "\nALL TESTS PASSED" : `\n${failures} FAILURES`);

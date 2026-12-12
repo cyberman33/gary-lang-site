@@ -1,8 +1,8 @@
 // Entry point the playground uses: parse + run Gary source, capture output.
 
-import { lex, GaryLexError } from "./lexer";
-import { parseProgram, GaryParseError } from "./parser";
-import { Interp, GaryError } from "./interp";
+import { lex, GaryLexError } from "./lexer.ts";
+import { parseProgram, GaryParseError } from "./parser.ts";
+import { Interp, GaryError } from "./interp.ts";
 
 export interface DemoLine {
   type: "out" | "err";

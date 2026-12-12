@@ -6,8 +6,8 @@
 //   - structs with fields, defaults, methods and explicit `self`
 //   - f-strings, if/elif/else, while, for (ranges, range(), for-in), arena blocks
 
-import { GaryLexError } from "./lexer";
-import { parseProgram, parseExprOnly, Ast, Stmt, Param, Field, FuncDef, GaryType, Arg } from "./parser";
+import { GaryLexError } from "./lexer.ts";
+import { parseProgram, parseExprOnly, Ast, Stmt, Param, Field, FuncDef, GaryType, Arg } from "./parser.ts";
 
 export class GaryError extends Error {
   kind: "syntax" | "runtime" | "demo";
