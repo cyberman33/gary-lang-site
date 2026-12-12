@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { GaryLogo } from "@/components/GaryLogo";
 import { GITHUB_URL, GARY_VERSION } from "@/lib/site";
 
@@ -18,18 +19,18 @@ export function Navbar() {
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-ink/85 backdrop-blur">
       <div className="mx-auto flex h-16 max-w-6xl items-center gap-8 px-6">
-        <a href="/" className="flex items-center gap-2.5">
+        <Link href="/" className="flex items-center gap-2.5">
           <GaryLogo size={26} />
           <span className="text-lg font-bold tracking-tight">Gary</span>
           <span className="rounded-full border border-gary-500/30 bg-gary-500/10 px-2 py-0.5 font-mono text-[11px] text-gary-300">
             v{GARY_VERSION}
           </span>
-        </a>
+        </Link>
         <nav className="hidden items-center gap-7 text-sm text-mist md:flex">
           {LINKS.map(([label, href]) => (
-            <a key={href} href={href} className="transition-colors hover:text-paper">
+            <Link key={href} href={href} className="transition-colors hover:text-paper">
               {label}
-            </a>
+            </Link>
           ))}
         </nav>
         <a
@@ -64,14 +65,14 @@ export function Navbar() {
         <nav className="border-t border-line bg-ink px-6 py-4 md:hidden">
           <div className="flex flex-col gap-1 text-sm text-mist">
             {LINKS.map(([label, href]) => (
-              <a
+              <Link
                 key={href}
                 href={href}
                 onClick={() => setOpen(false)}
                 className="rounded-lg px-3 py-2.5 transition-colors hover:bg-white/[0.04] hover:text-paper"
               >
                 {label}
-              </a>
+              </Link>
             ))}
           </div>
         </nav>

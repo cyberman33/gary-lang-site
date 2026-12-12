@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { GaryLogo } from "@/components/GaryLogo";
 import { CodeBlock } from "@/components/CodeBlock";
 import { TourTabs } from "@/components/TourTabs";
@@ -597,12 +598,12 @@ export default function Home() {
                 or the free desktop toolchain.
               </p>
             </div>
-            <a
+            <Link
               href="/learn"
               className="shrink-0 rounded-lg bg-gary-500 px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-gary-400"
             >
               Start learning →
-            </a>
+            </Link>
           </div>
         </div>
       </section>

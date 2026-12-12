@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { GaryLogo } from "@/components/GaryLogo";
 import { COPYRIGHT_YEAR, GITHUB_URL } from "@/lib/site";
 
@@ -17,11 +18,11 @@ export function Footer() {
             </p>
           </div>
           <nav className="flex flex-wrap gap-x-7 gap-y-2 text-sm text-mist">
-            <a href="/#features" className="transition-colors hover:text-paper">Features</a>
-            <a href="/#tour" className="transition-colors hover:text-paper">Tour</a>
-            <a href="/learn" className="transition-colors hover:text-paper">Learn</a>
-            <a href="/#try" className="transition-colors hover:text-paper">Playground</a>
-            <a href="/#install" className="transition-colors hover:text-paper">Install</a>
+            <Link href="/#features" className="transition-colors hover:text-paper">Features</Link>
+            <Link href="/#tour" className="transition-colors hover:text-paper">Tour</Link>
+            <Link href="/learn" className="transition-colors hover:text-paper">Learn</Link>
+            <Link href="/#try" className="transition-colors hover:text-paper">Playground</Link>
+            <Link href="/#install" className="transition-colors hover:text-paper">Install</Link>
             <a href={GITHUB_URL} className="transition-colors hover:text-paper">GitHub</a>
           </nav>
         </div>
