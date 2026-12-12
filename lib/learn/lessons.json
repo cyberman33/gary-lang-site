@@ -1954,6 +1954,736 @@
       "starter_code": "# 1. Write fx check_age(int age) -> int?:\n#    - first line: assert(age >= 0, \"negative age is a bug\");  <- contract\n#    - if age > 150: fail \"age out of range\";                   <- recoverable\n#    - ret age\n# 2. Print check_age(30) ?? -1   -> 30\n# 3. Print check_age(200) ?? -1  -> -1\n",
       "title": "panic vs fail & assert",
       "type": "code"
+    },
+    {
+      "body_md": "## Chaining ? Through Real Logic\nReal validation chains several fallible steps: validate inputs, then compute, each forwarding failures with `?`. The caller writes ONE handler for the whole chain:\n\n```\nfx validate(int a, int b) -> int?:\n    if b == 0:\n        fail \"zero divisor\";\n    end:\n    if a < 0:\n        fail \"negative dividend\";\n    end:\n    ret a;\nend:\n\nfx ratio_times_ten(int a, int b) -> int?:\n    base = validate(a, b)?;     # validation failures bubble up\n    ret base / b * 10;\nend:\n\nprint ratio_times_ten(30, 3) ?? -1;    # 100\nprint ratio_times_ten(30, 0) ?? -1;    # -1 (zero divisor)\nprint ratio_times_ten(-6, 2) ?? -1;    # -1 (negative dividend)\n```\n\nThree failure modes, one `??` at the top — the pipeline neither knows nor cares which step failed.\n\nThis exercise needs the real compiler — run it with `gary run --deny all pipeline.gary`.\n\n### Your task\nWrite both functions as above so the program prints exactly:\n\n```\n100\n-1\n-1\n```",
+      "expected_stdout": "100\n-1\n-1",
+      "flags": [
+        "--deny",
+        "all"
+      ],
+      "hints": [
+        "`validate` checks the two failure conditions and `ret a;` when clean.",
+        "`ratio_times_ten` is `-> int?` too — that's what legalizes the `?` after `validate(a, b)`.",
+        "The math: `base / b * 10` — for 30 and 3 that's 10 * 10 = 100."
+      ],
+      "id": "076",
+      "module": 8,
+      "module_title": "Errors & Robustness",
+      "solution_code": "fx validate(int a, int b) -> int?:\n    if b == 0:\n        fail \"zero divisor\";\n    end:\n    if a < 0:\n        fail \"negative dividend\";\n    end:\n    ret a;\nend:\n\nfx ratio_times_ten(int a, int b) -> int?:\n    base = validate(a, b)?;\n    ret base / b * 10;\nend:\n\nprint ratio_times_ten(30, 3) ?? -1;\nprint ratio_times_ten(30, 0) ?? -1;\nprint ratio_times_ten(-6, 2) ?? -1;\n",
+      "starter_code": "# 1. fx validate(int a, int b) -> int? — fail on b == 0 and on a < 0.\n# 2. fx ratio_times_ten(int a, int b) -> int? — propagate validate with ?,\n#    then ret base / b * 10.\n# 3. Print all three calls with ?? -1 fallbacks:\n#    (30, 3) -> 100, (30, 0) -> -1, (-6, 2) -> -1\n",
+      "title": "Multi-Step Fallible Pipelines",
+      "type": "code"
+    },
+    {
+      "body_md": "## Guard Clauses That Fail Loudly\nA defensive validator checks every rule and fails with a SPECIFIC message — callers decide what \"rejected\" means for them:\n\n```\nfx check_username(str name) -> str?:\n    if name.len() < 3:\n        fail \"too short\";\n    end:\n    if name.contains(\" \"):\n        fail \"no spaces allowed\";\n    end:\n    ret name;\nend:\n\nprint check_username(\"ada\") ?? \"rejected\";        # ada\nprint check_username(\"ab\") ?? \"rejected\";         # rejected\nprint check_username(\"bad name\") ?? \"rejected\";   # rejected\n```\n\nGuard-clause style: cheap checks first, fail fast, happy path last. Because every failure carries a distinct message, a `try:/catch e:` caller could even branch on `e` to show the user WHY.\n\nThis exercise needs the real compiler — run it with `gary run --deny all validate.gary`.\n\n### Your task\nWrite `check_username` with both rules so the three calls print exactly:\n\n```\nada\nrejected\nrejected\n```",
+      "expected_stdout": "ada\nrejected\nrejected",
+      "flags": [
+        "--deny",
+        "all"
+      ],
+      "hints": [
+        "Rules in order: length first (`name.len() < 3`), then `name.contains(\" \")`.",
+        "Success returns the name itself: `ret name;`",
+        "All three call sites use `?? \"rejected\"` as the fallback."
+      ],
+      "id": "077",
+      "module": 8,
+      "module_title": "Errors & Robustness",
+      "solution_code": "fx check_username(str name) -> str?:\n    if name.len() < 3:\n        fail \"too short\";\n    end:\n    if name.contains(\" \"):\n        fail \"no spaces allowed\";\n    end:\n    ret name;\nend:\n\nprint check_username(\"ada\") ?? \"rejected\";\nprint check_username(\"ab\") ?? \"rejected\";\nprint check_username(\"bad name\") ?? \"rejected\";\n",
+      "starter_code": "# 1. Write fx check_username(str name) -> str?:\n#    - fail \"too short\" when name.len() < 3\n#    - fail \"no spaces allowed\" when the name contains a space\n#    - otherwise ret name\n# 2. Print all three calls with ?? \"rejected\" fallbacks.\n",
+      "title": "Mini-Project: Defensive Validator",
+      "type": "code"
+    },
+    {
+      "body_md": "## Errors Carry Messages — Use Them\n`catch e:` binds the error's MESSAGE to `e` (an immutable `str`). Since messages are data, the catch block can branch on them:\n\n```\nfx safe_div(int a, int b) -> int?:\n    if b == 0:\n        fail \"division by zero\";\n    end:\n    ret a / b;\nend:\n\ntry:\n    v = try safe_div(9, 0);\n    print f\"ok: {v}\";\ncatch e:\n    if e == \"division by zero\":\n        print \"math error\";\n    else:\n        print f\"other: {e}\";\n    end:\nend:\n```\n\nTwo try/catch blocks — one for the failing call (prints `math error`), one for the succeeding call (prints `ok: 3`). Note the success path lives INSIDE the `try:` block; `catch` simply never fires for it.\n\nThis exercise needs the real compiler — run it with `gary run --deny all branch.gary`.\n\n### Your task\nWrite `safe_div`, then two try/catch blocks: `safe_div(9, 0)` handled with the message branch above, then `safe_div(9, 3)` printed as `ok: 3`. Output exactly:\n\n```\nmath error\nok: 3\n```",
+      "expected_stdout": "math error\nok: 3",
+      "flags": [
+        "--deny",
+        "all"
+      ],
+      "hints": [
+        "Block one: the call fails, `catch e:` compares `e == \"division by zero\"`.",
+        "Block two: the call SUCCEEDS — so `print f\"ok: {v}\";` runs and `catch` is skipped.",
+        "Each block is its own `try: ... catch e: ... end:`."
+      ],
+      "id": "078",
+      "module": 8,
+      "module_title": "Errors & Robustness",
+      "solution_code": "fx safe_div(int a, int b) -> int?:\n    if b == 0:\n        fail \"division by zero\";\n    end:\n    ret a / b;\nend:\n\ntry:\n    v = try safe_div(9, 0);\n    print f\"ok: {v}\";\ncatch e:\n    if e == \"division by zero\":\n        print \"math error\";\n    else:\n        print f\"other: {e}\";\n    end:\nend:\n\ntry:\n    w = try safe_div(9, 3);\n    print f\"ok: {w}\";\ncatch e:\n    print f\"other: {e}\";\nend:\n",
+      "starter_code": "# 1. Write fx safe_div(int a, int b) -> int? (fail on b == 0).\n# 2. try/catch around safe_div(9, 0): on the \"division by zero\" error\n#    print \"math error\", otherwise print f\"other: {e}\".\n# 3. try/catch around safe_div(9, 3): print f\"ok: {v}\" on success.\n",
+      "title": "Catch, Inspect, Branch",
+      "type": "code"
+    },
+    {
+      "body_md": "Five checks on the runtime's safety rails: resource limits, exit codes, and the exact semantics of `??`.",
+      "id": "079",
+      "module": 8,
+      "module_title": "Errors & Robustness",
+      "questions": [
+        {
+          "answer_index": 0,
+          "explanation": "`--timeout <ms>` aborts execution cleanly when the runtime exceeds the budget. Its siblings `--max-allocs <N>` and `--max-bytes <N>` cap heap allocations and live heap bytes — the standard trio for running untrusted or experimental code.",
+          "options": [
+            "`gary run --timeout 2000 app.gary`",
+            "`gary run --max-time 2s app.gary`",
+            "`gary run --watch app.gary`",
+            "There is no time limit mechanism"
+          ],
+          "prompt": "Which flag aborts a program cleanly if it runs longer than, say, 2 seconds?"
+        },
+        {
+          "answer_index": 2,
+          "explanation": "`??` evaluates its right side ONLY when the left side failed. A successful `risky()` means the fallback — however expensive — never runs.",
+          "options": [
+            "Evaluates both and combines them",
+            "Runs `expensive()` only if the result is zero",
+            "`expensive()` is never evaluated — `??` is short-circuiting",
+            "Compile error: ?? needs a literal on the right"
+          ],
+          "prompt": "What does `x = risky() ?? expensive();` do when `risky()` SUCCEEDS?"
+        },
+        {
+          "answer_index": 2,
+          "explanation": "Gary enforces handling at compile time: an unhandled fallible call is a compile error suggesting `or <default>` (legacy), `try`/`?`, or a try/catch block. Errors cannot be silently ignored — ever.",
+          "options": [
+            "Runtime panic at the moment of failure",
+            "It prints the error message",
+            "COMPILE ERROR: unhandled fallible call — the program never runs",
+            "The error is silently dropped"
+          ],
+          "prompt": "This line appears in a program: `print safe_div(9, 0);` (no ?? / try / ?). What happens?"
+        },
+        {
+          "answer_index": 2,
+          "explanation": "`fail` is for conditions a caller can react to. Broken invariants and hardware-level exhaustion are `panic` territory — continuing would be lying about program state.",
+          "options": [
+            "A null pointer that can only come from a compiler bug",
+            "A corrupted internal data structure",
+            "A user-entered age of 200 — the caller may want to re-prompt",
+            "Stack memory exhausted beyond the hardware limit"
+          ],
+          "prompt": "Which statement belongs to the RECOVERABLE tier (`fail`), not the abort tier (`panic`)?"
+        },
+        {
+          "answer_index": 2,
+          "explanation": "`assert` is silent on success and panics with the message on failure. That silence is exactly why the learning app uses asserts as hidden checks: they never pollute the program's stdout.",
+          "options": [
+            "Prints \"msg\"",
+            "Returns cond as a value",
+            "Nothing — no output, execution continues",
+            "Retries cond until it is false"
+          ],
+          "prompt": "`assert(cond, \"msg\");` — what does it do when `cond` is TRUE?"
+        }
+      ],
+      "title": "Sandbox Limits & Error Trivia",
+      "type": "quiz"
+    },
+    {
+      "body_md": "Five checks to close out the errors module — the two tiers, the four handling tools, and propagation.",
+      "id": "080",
+      "module": 8,
+      "module_title": "Errors & Robustness",
+      "questions": [
+        {
+          "answer_index": 1,
+          "explanation": "The `?` suffix makes the function fallible: it returns an int OR an error. Gary has no Result<T, E> — the `?` IS the signal.",
+          "options": [
+            "`-> int!`",
+            "`-> int?`",
+            "`-> maybe int`",
+            "`-> int` with a `throws` block"
+          ],
+          "prompt": "Which return type marks a function as fallible?"
+        },
+        {
+          "answer_index": 1,
+          "explanation": "`?` is propagation: failure here exits the enclosing function as an error, which is only legal because that function is itself fallible (`-> T?`).",
+          "options": [
+            "Provides a default value",
+            "Forwards a failure out of the current function to its caller",
+            "Catches the error and returns it as a string",
+            "Retries the call once"
+          ],
+          "prompt": "In `q = safe_div(a, b)?;` inside another fallible function, what does the `?` do?"
+        },
+        {
+          "answer_index": 0,
+          "explanation": "`catch e:` binds the error message — an immutable string you can print, compare, or branch on.",
+          "options": [
+            "The error's message as an immutable str",
+            "A numeric error code",
+            "The function that failed",
+            "A mutable error object with methods"
+          ],
+          "prompt": "Inside `catch e:`, what is `e`?"
+        },
+        {
+          "answer_index": 1,
+          "explanation": "`.get` is fallible, `??` supplies the fallback in one line. Bare `[\"Zoe\"]` panics at runtime for missing keys; `remove` is for deletion, not reading.",
+          "options": [
+            "`print ages[\"Zoe\"];`",
+            "`print ages.get(\"Zoe\") ?? 0;`",
+            "`print try ages.get(\"Zoe\");` with no handler",
+            "`print ages.remove(\"Zoe\");`"
+          ],
+          "prompt": "Which is the idiomatic one-line read of a possibly-missing map entry?"
+        },
+        {
+          "answer_index": 2,
+          "explanation": "Assert = contract for impossible-by-construction states (a bug if it ever fires). User errors and environment failures are recoverable `fail` conditions.",
+          "options": [
+            "The user typed a negative age at a prompt",
+            "A config file is missing",
+            "A computed array index is negative — impossible unless the code above is wrong",
+            "A network request timed out"
+          ],
+          "prompt": "Rank the guard: which check belongs in `assert` (a panic) rather than `fail` (recoverable)?"
+        }
+      ],
+      "title": "Module 8 Review",
+      "type": "quiz"
+    },
+    {
+      "body_md": "## Safety Without a GC, Speed Without Lifetimes\nThree mechanisms cooperate:\n\n1. **Atomic Reference Counting (ARC)** — every heap object carries a count of its owners. Counts rise on copies of references, fall when owners leave scope; zero = deterministic reclaim. No garbage collector, no pauses.\n2. **Copy-on-Write (CoW)** — assignments share cheaply; the moment someone MUTATES a shared value, the mutator clones privately first. Aliasing bugs are impossible, and read-only sharing costs nothing (the compiler even elides retain/release pairs on reads it proves safe — borrow elision).\n3. **Scoped `arena:` blocks** — temporaries created inside the block are recycled in ONE bulk sweep at `end:` instead of per-object frees. Values that escape are automatically promoted to normal ownership.\n\nTogether: C-speed memory management with zero lifetime annotations.",
+      "diagram_svg": "<svg viewBox='0 0 760 200' xmlns='http://www.w3.org/2000/svg'><defs><style>.a{fill:#161922;stroke:#4f9cff;stroke-width:2}.b{fill:#161922;stroke:#3ddc97;stroke-width:2}.c{fill:#161922;stroke:#f7b955;stroke-width:2}.lbl{fill:#e6eaf2;font:600 13px monospace;text-anchor:middle}.sub{fill:#9aa4b8;font:11px system-ui;text-anchor:middle}</style></defs><rect class='a' x='15' y='20' width='230' height='160'/><text class='lbl' x='130' y='48'>ARC</text><text class='sub' x='130' y='74'>count owners per heap object</text><text class='sub' x='130' y='96'>zero = deterministic reclaim</text><text class='sub' x='130' y='118'>no GC thread, no pauses</text><text class='sub' x='130' y='144'>borrow elision skips no-op counts</text><rect class='b' x='265' y='20' width='230' height='160'/><text class='lbl' x='380' y='48'>Copy-on-Write</text><text class='sub' x='380' y='74'>assignment shares cheaply</text><text class='sub' x='380' y='96'>mutation clones privately</text><text class='sub' x='380' y='118'>aliasing bugs impossible</text><text class='sub' x='380' y='144'>reads cost nothing</text><rect class='c' x='515' y='20' width='230' height='160'/><text class='lbl' x='630' y='48'>arena: ... end:</text><text class='sub' x='630' y='74'>temporaries pooled per frame</text><text class='sub' x='630' y='96'>one bulk sweep at end:</text><text class='sub' x='630' y='118'>escapes auto-promoted</text><text class='sub' x='630' y='144'>frame loops in microseconds</text></svg>",
+      "id": "081",
+      "module": 9,
+      "module_title": "Memory & Performance",
+      "title": "The Memory Model: ARC, CoW & Arena",
+      "type": "visual"
+    },
+    {
+      "body_md": "## One Sweep Instead of Thousands\nStrings built inside a loop would normally be allocated and freed one at a time. An `arena:` block pools them: everything created inside is recycled in a **single bulk sweep** when `end:` runs:\n\n```\ntotal = 0;\nfor i in 1..=4:\n    arena:\n        tag = f\"unit-{i}\";       # temporary — pooled in the arena\n        total = total + 1;\n    end:                          # ALL loop-body temporaries recycled here\nend:\nprint total;                      # 4\n```\n\nThe game-loop pattern: wrap each frame's body in `arena:` and per-frame garbage becomes a microsecond-scale sweep instead of thousands of frees. Gary guarantees no per-object `free()` calls inside the block.\n\n### Your task\nKeep the starter's loop; wrap the body in an `arena:` block that builds `f\"item-{i}\"` and increments `count`. Print exactly:\n\n```\n5\n```",
+      "expected_stdout": "5",
+      "flags": [
+        "--deny",
+        "all"
+      ],
+      "hints": [
+        "Inside the loop: `arena:` opens, your two statements go indented, `end:` closes the arena.",
+        "The string itself is a temporary — just build it: `tag = f\"item-{i}\";`",
+        "`count` is declared OUTSIDE the arena — it survives every sweep."
+      ],
+      "id": "082",
+      "module": 9,
+      "module_title": "Memory & Performance",
+      "playground": true,
+      "solution_code": "count = 0;\nfor i in 1..=5:\n    arena:\n        tag = f\"item-{i}\";\n        count = count + 1;\n    end:\nend:\nprint count;\n",
+      "starter_code": "count = 0;\nfor i in 1..=5:\n    # wrap this body in an arena: block that builds f\"item-{i}\"\n    count = count + 1;\nend:\nprint count;\n",
+      "title": "arena: Bulk-Reclaiming Temporaries",
+      "type": "code"
+    },
+    {
+      "body_md": "## The Shape of Every Game Frame\nThe `arena_frame` benchmark — and every Gary game — uses this exact shape: an outer frame loop, an inner entity loop, the whole frame body wrapped in one arena:\n\n```\nprocessed = 0;\nfor frame in 1..=3:\n    arena:\n        for i in 1..=4:\n            tag = f\"unit-{frame}-{i}\";\n            processed = processed + 1;\n        end:\n    end:\nend:\nprint processed;    # 12 — 3 frames × 4 units\n```\n\nEvery `tag` string lives exactly one frame. At 500 frames × 200 entities that's 100,000 temporaries reclaimed in 500 sweeps — the benchmark runs the whole thing in **3 ms**, faster than the equivalent Rust release build.\n\n### Your task\nRun the pattern: 3 frames × 4 units, print the total, then print the LAST unit's tag (`unit-3-4`) after the loops — stored in a variable named `last_tag`.\n\n```\n12\nunit-3-4\n```",
+      "expected_stdout": "12\nunit-3-4",
+      "flags": [
+        "--deny",
+        "all"
+      ],
+      "hints": [
+        "Outer `for frame in 1..=3:`, inner `for i in 1..=4:` — the arena wraps the INNER loop (the whole frame body).",
+        "Track the tag every iteration: `last_tag = tag;` — it lives outside the arena, so it survives.",
+        "After both loops print `processed` then `last_tag`."
+      ],
+      "id": "083",
+      "module": 9,
+      "module_title": "Memory & Performance",
+      "playground": true,
+      "solution_code": "processed = 0;\nlast_tag = \"\";\n\nfor frame in 1..=3:\n    arena:\n        for i in 1..=4:\n            tag = f\"unit-{frame}-{i}\";\n            processed = processed + 1;\n            last_tag = tag;\n        end:\n    end:\nend:\n\nprint processed;\nprint last_tag;\n",
+      "starter_code": "processed = 0;\n\n# 3 frames, 4 units each. Wrap the frame body in an arena:, build\n# tag = f\"unit-{frame}-{i}\" each iteration, keep it in 'last_tag',\n# and count into 'processed'. Then print processed and last_tag:\n# 12\n# unit-3-4\n",
+      "title": "The Frame-Loop Pattern",
+      "type": "code"
+    },
+    {
+      "body_md": "## What If a Value Must Survive?\nIf everything in an arena died at `end:`, building a result inside the loop would be impossible. Gary solves it with **automatic escape promotion**: assign an arena-born value to a variable declared OUTSIDE the arena, and Gary promotes it to normal ownership the moment it escapes — no clone in the safe case, a guaranteed-deep copy where one is needed.\n\n```\nwinner = \"\";\nfor round in 1..=3:\n    arena:\n        who = f\"team-{round}\";\n        if round == 2:\n            winner = who;     # escapes the arena — promoted automatically\n        end:\n    end:\nend:\nprint winner;                 # team-2 — fully valid AFTER the sweep\n```\n\n### Your task\nUsing the frame pattern from last lesson: promote the tag of frame 2, unit 1 (`team-2-1`-style tags but with the starter's naming) into `saved`, and print it after the loops:\n\n```\n12\nunit-2-1\n```",
+      "expected_stdout": "12\nunit-2-1",
+      "flags": [
+        "--deny",
+        "all"
+      ],
+      "hints": [
+        "Declare `saved = \"\";` OUTSIDE the loops — that's what marks the value as escaping.",
+        "Inside the arena: `if frame == 2 and i == 1: saved = tag; end:`",
+        "Promotion is automatic — no clone call, no special syntax. The final print proves it survived the sweeps."
+      ],
+      "id": "084",
+      "module": 9,
+      "module_title": "Memory & Performance",
+      "playground": true,
+      "solution_code": "processed = 0;\nsaved = \"\";\n\nfor frame in 1..=3:\n    arena:\n        for i in 1..=4:\n            tag = f\"unit-{frame}-{i}\";\n            processed = processed + 1;\n            if frame == 2 and i == 1:\n                saved = tag;\n            end:\n        end:\n    end:\nend:\n\nprint processed;\nprint saved;\n",
+      "starter_code": "processed = 0;\nsaved = \"\";\n\n# 3 frames x 4 units in an arena (like last lesson), but this time\n# SAVE the tag of frame 2, unit 1 into 'saved'. Print processed and saved:\n# 12\n# unit-2-1\n",
+      "title": "Escape Promotion: Leaving the Arena Safely",
+      "type": "code"
+    },
+    {
+      "body_md": "## Physics Without the Heap\nThe `vec2_sim` benchmark steps 5 million physics positions in **9 ms** — faster than release-mode Rust — because the state is a `value struct`: fields on the stack, zero heap, zero reference counting. Combine it with plain loops for the classic integration pattern:\n\n```\nvalue struct Vec2:\n    float x;\n    float y;\nend:\n\npos = Vec2(0.0, 0.0);\nvel = Vec2(1.0, -0.5);\ndt = 0.5;\n\nfor i in range(4):\n    pos = Vec2(pos.x + vel.x * dt, pos.y + vel.y * dt);\nend:\n\nprint pos.x;    # 2.0\nprint pos.y;    # -1.0\n```\n\nEach step builds a new Vec2 from the old one — no mutation, no allocation, pure register math. Four steps of `(1.0, -0.5) × 0.5` land exactly at `(2.0, -1.0)`.\n\n### Your task\nWrite the `Vec2` value struct and run the loop above so the program prints exactly:\n\n```\n2.0\n-1.0\n```",
+      "expected_stdout": "2.0\n-1.0",
+      "flags": [
+        "--deny",
+        "all"
+      ],
+      "hints": [
+        "Copy the declaration: `value struct Vec2:` with `float x;` and `float y;`.",
+        "The step builds a whole new Vec2: `pos = Vec2(pos.x + vel.x * dt, pos.y + vel.y * dt);`",
+        "Don't overthink the numbers — write the loop exactly as shown; it prints 2.0 then -1.0."
+      ],
+      "id": "085",
+      "module": 9,
+      "module_title": "Memory & Performance",
+      "playground": true,
+      "solution_code": "value struct Vec2:\n    float x;\n    float y;\nend:\n\npos = Vec2(0.0, 0.0);\nvel = Vec2(1.0, -0.5);\ndt = 0.5;\n\nfor i in range(4):\n    pos = Vec2(pos.x + vel.x * dt, pos.y + vel.y * dt);\nend:\n\nprint pos.x;\nprint pos.y;\n",
+      "starter_code": "# 1. Declare value struct Vec2 with float fields x and y.\n# 2. Start pos = Vec2(0.0, 0.0); vel = Vec2(1.0, -0.5); dt = 0.5;\n# 3. Step 4 times: pos = Vec2(pos.x + vel.x * dt, pos.y + vel.y * dt);\n# 4. Print pos.x (2.0) and pos.y (-1.0).\n",
+      "title": "value struct in Hot Loops",
+      "type": "code"
+    },
+    {
+      "body_md": "Four checks on the ownership machinery — counts, clones, elision, and why there are no GC pauses.",
+      "id": "086",
+      "module": 9,
+      "module_title": "Memory & Performance",
+      "questions": [
+        {
+          "answer_index": 2,
+          "explanation": "Owning a reference (parameter, variable) holds the count up. Scope exit releases it; the object is reclaimed exactly when the count hits zero — deterministically, no GC needed.",
+          "options": [
+            "It always drops to zero and the object is freed",
+            "The count rises by one",
+            "It falls by one; zero means the object is reclaimed",
+            "Nothing — parameters never hold references"
+          ],
+          "prompt": "What happens to an object's reference count when a function that received it as a parameter returns?"
+        },
+        {
+          "answer_index": 0,
+          "explanation": "Assignments produce real copies (cheap via sharing + lazy cloning). When `hit` mutates `p`, only `p`'s private copy changes — `backup` keeps its own fields.",
+          "options": [
+            "backup stores a full deep copy taken at assignment",
+            "Structs are immutable after creation",
+            "hit() ran on a temporary",
+            "The compiler rewrote the program to remove the call"
+          ],
+          "prompt": "`backup = p;` copies a struct, then `p.hit(30);`. Why is `backup` untouched?"
+        },
+        {
+          "answer_index": 0,
+          "explanation": "Read-only uses of a value don't need reference-count churn — the compiler proves them safe and skips the counter updates entirely. You pay only for real sharing.",
+          "options": [
+            "Skipping retain/release pairs the compiler proves do nothing (like reading a variable you already own)",
+            "Lending memory to the operating system",
+            "Deleting unreferenced objects eagerly",
+            "Reusing freed memory for new allocations"
+          ],
+          "prompt": "What is 'borrow elision'?"
+        },
+        {
+          "answer_index": 1,
+          "explanation": "ARC reclaims objects the instant their count hits zero, and arenas bulk-recycle loop temporaries in one deterministic sweep. There is no collector pass that can interrupt your frame — which is why the window demo holds 144 FPS.",
+          "options": [
+            "It forbids creating garbage",
+            "Memory is reclaimed by deterministic reference counting and arena sweeps, not a scanning collector",
+            "All memory lives on the stack",
+            "It defers cleanup to the operating system at exit"
+          ],
+          "prompt": "Why does Gary have no garbage-collection pauses?"
+        }
+      ],
+      "title": "ARC & CoW Check",
+      "type": "quiz"
+    },
+    {
+      "body_md": "## Two Backends, One Compiler\nThe same `main.gary` reaches machine code two ways:\n\n- **Default / `--jit`** — the Rust compiler frontend + Cranelift JIT executes in RAM. Millisecond edit-run turnaround; this is the development loop.\n- **`--release`** — delegates to `garyc`, the **self-hosted compiler written in Gary itself**, which emits C99 for a bundled/any GCC. Maximum runtime speed; this is the shipping path. (Missing C toolchain → loud error + interactive JIT-fallback offer; `GARY_JIT_FALLBACK=1` automates it.)\n\nMeasure, don't guess:\n- `import time;` → `time.now_ms()` brackets any loop for a cheap stopwatch.\n- `gary bench app.gary` — warmup + timed runs with stats.\n- `gary doctor` — checks PATH, CPU, GPU, Python, and cargo health.\n\nVerified scoreboard shape (Gary `--release` vs Rust `--release` on the repo benchmarks): fib(35) 13 vs 14 ms · vec2_sim 9 vs 11 ms · arena_frame 3 vs 4 ms — measure on YOUR hardware; numbers only mean something on your machine.",
+      "diagram_svg": "<svg viewBox='0 0 760 200' xmlns='http://www.w3.org/2000/svg'><defs><style>.d{fill:#161922;stroke:#4f9cff;stroke-width:2}.r{fill:#161922;stroke:#3ddc97;stroke-width:2}.lbl{fill:#e6eaf2;font:600 13px monospace;text-anchor:middle}.sub{fill:#9aa4b8;font:11px system-ui;text-anchor:middle}</style></defs><rect class='d' x='290' y='20' width='180' height='60'/><text class='lbl' x='380' y='45'>main.gary</text><text class='sub' x='380' y='65'>one source, two paths</text><rect class='d' x='60' y='120' width='260' height='60'/><text class='lbl' x='190' y='145'>default / --jit</text><text class='sub' x='190' y='165'>Cranelift JIT in RAM - dev loop</text><rect class='r' x='440' y='120' width='260' height='60'/><text class='lbl' x='570' y='145'>--release</text><text class='sub' x='570' y='165'>self-hosted garyc -&gt; C99 -&gt; GCC</text><path d='M340 80 L220 120' stroke='#9aa4b8' stroke-width='2' fill='none'/><path d='M420 80 L545 120' stroke='#9aa4b8' stroke-width='2' fill='none'/><text class='sub' x='190' y='60'>measuring:</text><text class='sub' x='60' y='45'>time.now_ms() · gary bench · gary doctor</text></svg>",
+      "id": "087",
+      "module": 9,
+      "module_title": "Memory & Performance",
+      "title": "Measuring: Two Pipelines, One Source",
+      "type": "visual"
+    },
+    {
+      "body_md": "## Bracket Your Loops\n`import time;` gives you `time.now_ms()` — monotonic milliseconds. The stopwatch pattern:\n\n```\nimport time;\n\nt0 = time.now_ms();\n\ntotal = 0;\nfor i in range(100000):\n    total = total + i;\nend:\n\nt1 = time.now_ms();\nprint t1 >= t0;              # true — time only moves forward\nprint total;                 # 4999950000\n```\n\n`t1 - t0` is your loop's cost in milliseconds (0 here — a hundred thousand adds are faster than a millisecond, which is itself the lesson). For serious measurements: `gary bench app.gary` does warmup + repeated timed runs, and `gary run --release` is the build to measure — the pure-C pipeline.\n\nThis exercise needs the real compiler (`import` isn't in the browser sandbox) — run it with `gary run --deny all timer.gary`.\n\n### Your task\nTime the starter's loop: capture `t0` before it and `t1` after, then print exactly:\n\n```\ntrue\n4999950000\n```\n\n`t1 >= t0` must be `true` — monotonic clocks never run backwards, and `total` proves the loop actually ran.",
+      "expected_stdout": "true\n4999950000",
+      "flags": [
+        "--deny",
+        "all"
+      ],
+      "hints": [
+        "`import time;` goes at the top of the file.",
+        "`t0 = time.now_ms();` before the loop, `t1 = time.now_ms();` after.",
+        "Print `t1 >= t0;` first, then `total;`."
+      ],
+      "id": "088",
+      "module": 9,
+      "module_title": "Memory & Performance",
+      "solution_code": "import time;\n\nt0 = time.now_ms();\n\ntotal = 0;\nfor i in range(100000):\n    total = total + i;\nend:\n\nt1 = time.now_ms();\nprint t1 >= t0;\nprint total;\n",
+      "starter_code": "# 1. Import the time module.\n# 2. Capture t0 before this loop and t1 after it.\n# 3. Print t1 >= t0 (true) and then total (4999950000).\ntotal = 0;\nfor i in range(100000):\n    total = total + i;\nend:\n",
+      "title": "Stopwatch: time.now_ms()",
+      "type": "code"
+    },
+    {
+      "body_md": "## Everything Together\nThe capstone of the memory module combines all three mechanisms in one program — a report generator that processes items in an arena, accumulates totals in a `value struct`, and promotes the final report string out:\n\n```\nvalue struct Acc:\n    int total;\n    int count;\nend:\n\nacc = Acc(0, 0);\nreport = \"\";\n\nfor i in 1..=5:\n    arena:\n        line = f\"item-{i}\";                     # pooled per iteration\n        acc = Acc(acc.total + i * 10, acc.count + 1);   # stack math\n        report = report + line + \";\";           # escapes -> promoted\n    end:\nend:\n\nprint report;\nprint f\"{acc.count} items, total {acc.total}\";\n```\n\nOutput:\n\n```\nitem-1;item-2;item-3;item-4;item-5;\n5 items, total 150\n```\n\n### Your task\nWrite exactly that — the `Acc` value struct, the arena loop, and both prints. The hidden checks confirm the escape promotion worked (the report survives the sweeps).",
+      "expected_stdout": "item-1;item-2;item-3;item-4;item-5;\n5 items, total 150",
+      "flags": [
+        "--deny",
+        "all"
+      ],
+      "hints": [
+        "Order inside the arena doesn't matter for correctness — build `line`, update `acc`, extend `report`.",
+        "`acc.total + i * 10` means the totals are 10, 20, 30, 40, 50 → 150.",
+        "`report` and `acc` are declared OUTSIDE the arena — everything assigned to them is promoted out."
+      ],
+      "id": "089",
+      "module": 9,
+      "module_title": "Memory & Performance",
+      "playground": true,
+      "solution_code": "value struct Acc:\n    int total;\n    int count;\nend:\n\nacc = Acc(0, 0);\nreport = \"\";\n\nfor i in 1..=5:\n    arena:\n        line = f\"item-{i}\";\n        acc = Acc(acc.total + i * 10, acc.count + 1);\n        report = report + line + \";\";\n    end:\nend:\n\nprint report;\nprint f\"{acc.count} items, total {acc.total}\";\n",
+      "starter_code": "# 1. Declare value struct Acc: int total, int count.\n# 2. acc = Acc(0, 0); report = \"\";\n# 3. For i in 1..=5, inside an arena: build line = f\"item-{i}\",\n#    update acc (total + i * 10, count + 1), extend report with\n#    line + \";\".\n# 4. Print report and f\"{acc.count} items, total {acc.total}\".\n",
+      "title": "Mini-Project: Arena Report Generator",
+      "type": "code"
+    },
+    {
+      "body_md": "Five checks over the memory module — arenas, promotion, value structs, and the two pipelines.",
+      "id": "090",
+      "module": 9,
+      "module_title": "Memory & Performance",
+      "questions": [
+        {
+          "answer_index": 2,
+          "explanation": "Arena temporaries are pooled and recycled in a single deterministic sweep when the block ends — thousands of frees become one cheap operation.",
+          "options": [
+            "Once each, immediately when they go out of scope",
+            "Zero — they leak",
+            "Once each, all together in one bulk sweep at `end:`",
+            "Twice — safety margin"
+          ],
+          "prompt": "How many times do temporaries created inside an `arena:` block get freed?"
+        },
+        {
+          "answer_index": 1,
+          "explanation": "Escape promotion: values assigned outward are automatically promoted (cloned only where needed). The survivor pattern from the lessons proves the value is valid after the sweep.",
+          "options": [
+            "The string is destroyed with the rest",
+            "The string is automatically promoted to normal ownership and survives",
+            "A compile error — arena values cannot escape",
+            "The variable becomes a dangling reference"
+          ],
+          "prompt": "A string built inside an `arena:` block is assigned to a variable declared before the block. What happens at `end:`?"
+        },
+        {
+          "answer_index": 1,
+          "explanation": "No heap means no allocation, no ARC counter updates, and register-level math — the vec2_sim benchmark does 5M stack-struct steps in 9 ms.",
+          "options": [
+            "It supports more methods",
+            "Its fields live on the stack — zero heap allocation and zero reference-count traffic",
+            "It is automatically parallelized",
+            "It uses 128-bit fields"
+          ],
+          "prompt": "Why does a `value struct` beat a heap `struct` in a hot loop?"
+        },
+        {
+          "answer_index": 1,
+          "explanation": "`--release` is the pure-C pipeline: garyc (written in Gary) emits C99, a bundled/any GCC compiles it. The default run is the Cranelift JIT; both enforce the same safety rules.",
+          "options": [
+            "Runs the same JIT with fewer safety checks",
+            "Delegates to the self-hosted garyc compiler, which emits C99 for GCC",
+            "Uploads the program to a build server",
+            "Runs the program twice and keeps the faster result"
+          ],
+          "prompt": "What does `gary run --release` actually do?"
+        },
+        {
+          "answer_index": 1,
+          "explanation": "`gary bench` handles warmup and repetition for you. `time.now_ms()` is the manual stopwatch; `gary doctor` checks environment health.",
+          "options": [
+            "`gary run --stats`",
+            "`gary bench app.gary`",
+            "`gary doctor`",
+            "`time.now_ms()`"
+          ],
+          "prompt": "Which tool gives warmup + repeated timed runs with stats?"
+        }
+      ],
+      "title": "Module 9 Review",
+      "type": "quiz"
+    },
+    {
+      "body_md": "## Code Organization Meets Security\n**Modules**: every `.gary` file is private by default; `pub` (or `public`) exports what others may see. Consumers `import name;` (namespaced: `math_utils.square(6)`) or `from name import square;` (direct). Folder-wide `global` items are visible to sibling files.\n\n**Capabilities** are compile-time security: imported modules get ZERO filesystem (`fs`), native-FFI (`ffi`), Python (`py`), Rust (`rust`), GPU (`gpu`), windowing (`window`), or shell (`sys`) access unless explicitly granted — and grants cannot be escalated transitively. The CLI enforces the same sandbox at the entry point: `--deny all`, `--deny fs,sys`, plus runtime budgets `--timeout`, `--max-allocs`, `--max-bytes`.\n\nStandard modules: `math` · `time` · `rand` · `thread` are always safe; `fs` · `sys` · `gpu` · `window` · `py` · `rust` are capability-gated; native C functions arrive via `extern \"lib\" fx ...` behind the `ffi` gate.",
+      "diagram_svg": "<svg viewBox='0 0 760 200' xmlns='http://www.w3.org/2000/svg'><defs><style>.m{fill:#161922;stroke:#4f9cff;stroke-width:2}.c{fill:#161922;stroke:#f7b955;stroke-width:2}.s{fill:#161922;stroke:#3ddc97;stroke-width:2}.lbl{fill:#e6eaf2;font:600 13px monospace;text-anchor:middle}.sub{fill:#9aa4b8;font:11px system-ui;text-anchor:middle}</style></defs><rect class='m' x='15' y='20' width='230' height='160'/><text class='lbl' x='130' y='48'>modules</text><text class='sub' x='130' y='74'>pub fx square(int x) -&gt; int</text><text class='sub' x='130' y='96'>import math_utils;</text><text class='sub' x='130' y='118'>from math_utils import square;</text><text class='sub' x='130' y='144'>everything else stays private</text><rect class='c' x='265' y='20' width='230' height='160'/><text class='lbl' x='380' y='48'>capability gates</text><text class='sub' x='380' y='74'>fs · ffi · py · rust</text><text class='sub' x='380' y='96'>gpu · window · sys</text><text class='sub' x='380' y='118'>import storage with [fs];</text><text class='sub' x='380' y='144'>grants are non-escalatable</text><rect class='s' x='515' y='20' width='230' height='160'/><text class='lbl' x='630' y='48'>always safe</text><text class='sub' x='630' y='74'>math · time · rand · thread</text><text class='sub' x='630' y='96'>pure computation, no I/O</text><text class='sub' x='630' y='118'>safe under --deny all</text><text class='sub' x='630' y='144'>CLI: --deny all · --timeout N</text></svg>",
+      "id": "091",
+      "module": 10,
+      "module_title": "Modules & Capabilities",
+      "title": "Modules & Capabilities: The Map",
+      "type": "visual"
+    },
+    {
+      "body_md": "## Standing on the Standard Library\nTwo import styles:\n\n- **`import math;`** — namespaced access: `math.sqrt(16.0)`, `math.PI`.\n- **`from math import sqrt;`** — pull a symbol in directly: `sqrt(16.0)`.\n\nThe `math` module is pure computation — always safe, even under `--deny all`: `sqrt sin cos abs floor ceil pow min max clamp lerp` and the constant `PI`.\n\n```\nfrom math import sqrt;\nimport math;\n\nprint sqrt(16.0);          # 4.0\nprint math.floor(3.7);     # 3.0\nprint math.PI > 3.14;      # true\n```\n\nThis exercise needs the real compiler (the browser sandbox has no imports) — run it with `gary run --deny all mathdemo.gary`.\n\n### Your task\nUse both import styles to produce exactly:\n\n```\n4.0\n3.0\ntrue\n```",
+      "expected_stdout": "4.0\n3.0\ntrue",
+      "flags": [
+        "--deny",
+        "all"
+      ],
+      "hints": [
+        "Both lines go at the top: `from math import sqrt;` and `import math;`",
+        "`math.floor` returns a float — 3.7 floors to 3.0.",
+        "`math.PI` is a constant, not a function — no parentheses."
+      ],
+      "id": "092",
+      "module": 10,
+      "module_title": "Modules & Capabilities",
+      "solution_code": "from math import sqrt;\nimport math;\n\nprint sqrt(16.0);\nprint math.floor(3.7);\nprint math.PI > 3.14;\n",
+      "starter_code": "# 1. Import sqrt directly from math AND import the math module.\n# 2. Print sqrt(16.0), math.floor(3.7), and whether math.PI > 3.14.\n",
+      "title": "import, from … import & math",
+      "type": "code"
+    },
+    {
+      "body_md": "## Randomness, Tamed\n`import rand;` gives you:\n\n- **`rand.seed(n)`** — fix the generator's starting state\n- **`rand.int(lo, hi)`** — an integer in the inclusive range `[lo, hi]`\n- **`rand.float()`** — a float in `[0.0, 1.0)`\n\nTwo professional habits: **always seed** (reproducible runs during development), and **trust the bounds** — `rand.int(5, 5)` can only ever return 5, which makes it perfect for testing:\n\n```\nimport rand;\n\nrand.seed(7);\nprint rand.int(5, 5);               # 5 — lo == hi is not a bug, it's a guarantee\nroll = rand.int(1, 6);\nprint roll >= 1 and roll <= 6;      # true — bounds are inclusive\nprint rand.float() < 1.0;           # true — float() never reaches 1.0\n```\n\nThis exercise needs the real compiler — run it with `gary run --deny all randdemo.gary`.\n\n### Your task\nSeed with 7, then print exactly:\n\n```\n5\ntrue\ntrue\n```\n\nA locked die, a bounds check, and the float guarantee.",
+      "expected_stdout": "5\ntrue\ntrue",
+      "flags": [
+        "--deny",
+        "all"
+      ],
+      "hints": [
+        "`rand.seed(7);` must come FIRST — everything after it is reproducible.",
+        "The locked die: `rand.int(5, 5)`.",
+        "Lines 2 and 3 are boolean checks on the returned values — print the comparisons."
+      ],
+      "id": "093",
+      "module": 10,
+      "module_title": "Modules & Capabilities",
+      "solution_code": "import rand;\n\nrand.seed(7);\nprint rand.int(5, 5);\nroll = rand.int(1, 6);\nprint roll >= 1 and roll <= 6;\nprint rand.float() < 1.0;\n",
+      "starter_code": "# 1. Import rand and seed it with 7.\n# 2. Print rand.int(5, 5)                       -> 5\n# 3. Roll rand.int(1, 6) and print whether it is within 1..=6  -> true\n# 4. Print whether rand.float() is below 1.0    -> true\n",
+      "title": "rand: Seeds & Bounds",
+      "type": "code"
+    },
+    {
+      "body_md": "## Capability-Gated File I/O\n`import fs;` opens file access — but `fs` is a **capability**: a program may only use it if the sandbox hasn't denied it. Plain `--deny all` blocks fs, so this lesson runs with a softer sandbox (fs allowed, everything else denied).\n\nEvery fs operation is fallible (disks fail), so writes/removes return `-> ?` and reads return `str?` — handle them:\n\n```\nimport fs;\n\ntry:\n    fs.write(\"gary_learn_probe.txt\", \"roundtrip\");\ncatch e:\n    print f\"write failed: {e}\";\nend:\nprint fs.exists(\"gary_learn_probe.txt\");        # true\nprint fs.read(\"gary_learn_probe.txt\") ?? \"missing\";  # roundtrip\nfs.remove(\"gary_learn_probe.txt\") ?? 0;\nprint fs.exists(\"gary_learn_probe.txt\");        # false\n```\n\nOutput:\n\n```\ntrue\nroundtrip\nfalse\n```\n\nNote the cleanup — programs that write should remove. This exercise needs the real compiler with fs allowed:\n\n`gary run --deny ffi,py,rust,gpu,window,sys fsdemo.gary`\n\n### Your task\nRun the exact block above so the program prints:\n\n```\ntrue\nroundtrip\nfalse\n```",
+      "expected_stdout": "true\nroundtrip\nfalse",
+      "flags": [
+        "--deny",
+        "ffi,py,rust,gpu,window,sys"
+      ],
+      "hints": [
+        "`import fs;` at the top — the write/read/remove calls are all on the module.",
+        "The write goes in a `try:/catch e:` block; reads and removes take `??` fallbacks.",
+        "exists is NOT fallible — plain `print fs.exists(...)`."
+      ],
+      "id": "094",
+      "module": 10,
+      "module_title": "Modules & Capabilities",
+      "solution_code": "import fs;\n\ntry:\n    fs.write(\"gary_learn_probe.txt\", \"roundtrip\");\ncatch e:\n    print f\"write failed: {e}\";\nend:\nprint fs.exists(\"gary_learn_probe.txt\");\nprint fs.read(\"gary_learn_probe.txt\") ?? \"missing\";\nfs.remove(\"gary_learn_probe.txt\") ?? 0;\nprint fs.exists(\"gary_learn_probe.txt\");\n",
+      "starter_code": "# 1. Import fs.\n# 2. In a try:/catch e: block, write \"roundtrip\" to gary_learn_probe.txt.\n# 3. Print whether the file exists (true).\n# 4. Print its contents via fs.read with a ?? \"missing\" fallback.\n# 5. Remove the file (?? 0 fallback), then print exists again (false).\n",
+      "title": "fs: Reading & Writing Files",
+      "type": "code"
+    },
+    {
+      "body_md": "## Talking to the Host\n`import sys;` (capability `sys` — allowed here, everything else denied) exposes the host environment:\n\n- **`sys.platform()`** — `\"windows\"`, `\"linux\"`, or `\"macos\"`\n- **`sys.cwd()`** — current working directory\n- **`sys.args()`** — the program's command-line arguments\n- **`sys.exit(code)`** — end the process with an exit code\n\nThe self-report pattern works on ANY machine without hardcoding values — compare a value to itself and check non-emptiness:\n\n```\nimport sys;\n\nprint \"running\";\nplat = sys.platform();\nprint plat == plat;             # true on every OS\nprint sys.cwd().len() > 0;      # true — we always have a working directory\nsys.exit(0);                    # exit code 0 = success\nprint \"unreachable\";            # never printed\n```\n\nOutput:\n\n```\nrunning\ntrue\ntrue\n```\n\nThis exercise needs the real compiler with sys allowed:\n\n`gary run --deny ffi,py,rust,gpu,window sysdemo.gary`\n\n### Your task\nRun the block above — three lines, then a clean exit. The `unreachable` line must never appear (that's what `sys.exit(0)` is for).",
+      "expected_stdout": "running\ntrue\ntrue",
+      "flags": [
+        "--deny",
+        "ffi,py,rust,gpu,window"
+      ],
+      "hints": [
+        "`sys.platform()` and `sys.cwd()` are FUNCTION calls — parentheses required.",
+        "`plat == plat` is deliberately self-comparing: it prints true on Windows, Linux, and macOS alike.",
+        "`sys.exit(0);` ends the program immediately — nothing after it executes."
+      ],
+      "id": "095",
+      "module": 10,
+      "module_title": "Modules & Capabilities",
+      "solution_code": "import sys;\n\nprint \"running\";\nplat = sys.platform();\nprint plat == plat;\nprint sys.cwd().len() > 0;\nsys.exit(0);\nprint \"unreachable\";\n",
+      "starter_code": "# 1. Import sys.\n# 2. Print \"running\".\n# 3. Store sys.platform() in 'plat' and print whether plat == plat (true).\n# 4. Print whether sys.cwd().len() > 0 (true).\n# 5. sys.exit(0) — the final \"unreachable\" line must never print.\n",
+      "title": "sys: Platform, cwd & exit",
+      "type": "code"
+    },
+    {
+      "body_md": "## Work-Stealing Parallelism\n`spawn fxname(args)` schedules a function call on Gary's sharded work-stealing thread pool and hands back a **`Task[T]`** handle. `.join()` waits for and returns the result. Tasks collect into lists like any value:\n\n```\nfx fib(int n) -> int:\n    if n <= 1:\n        ret n;\n    end:\n    ret fib(n - 1) + fib(n - 2);\nend:\n\nfx main():\n    tasks: [Task[int]] = [];\n    tasks.push(spawn fib(18));\n    tasks.push(spawn fib(18));\n\n    total = 0;\n    for t in tasks:\n        total = total + t.join();\n    end:\n    print total;      # 2584 + 2584 = 5168\nend:\n```\n\nTwo recursive fibonaccis run on different cores simultaneously. Compile-time safety: functions with `inout` parameters or fallible (`-> T?`) returns cannot be spawned — no data races, no unhandled cross-thread failures.\n\nThis exercise needs the real compiler — run it with `gary run --deny all parallel.gary`.\n\n### Your task\nSpawn two `fib(18)` tasks, join them into a sum, and print exactly:\n\n```\n5168\n```",
+      "expected_stdout": "5168",
+      "flags": [
+        "--deny",
+        "all"
+      ],
+      "hints": [
+        "The task list needs an annotation: `tasks: [Task[int]] = [];`",
+        "Push the SPAWN, not the result: `tasks.push(spawn fib(18));`",
+        "Sum with for-in: `total = total + t.join();` — fib(18) is 2584."
+      ],
+      "id": "096",
+      "module": 10,
+      "module_title": "Modules & Capabilities",
+      "solution_code": "fx fib(int n) -> int:\n    if n <= 1:\n        ret n;\n    end:\n    ret fib(n - 1) + fib(n - 2);\nend:\n\nfx main():\n    tasks: [Task[int]] = [];\n    tasks.push(spawn fib(18));\n    tasks.push(spawn fib(18));\n\n    total = 0;\n    for t in tasks:\n        total = total + t.join();\n    end:\n    print total;\nend:\n",
+      "starter_code": "# 1. Write fx fib(int n) -> int (recursive, base case n <= 1).\n# 2. In fx main(): build tasks: [Task[int]] = [], spawn TWO fib(18) tasks,\n#    then sum their .join() results into 'total' and print it (5168).\n",
+      "title": "spawn & Task[T]: All the Cores",
+      "type": "code"
+    },
+    {
+      "body_md": "## SIMD Without Intrinsics\n`f32x4` packs four 32-bit floats into a single hardware SSE/AVX register. Arithmetic on it is VECTORIZED — one instruction, four lanes:\n\n```\nv = f32x4(1.0, 2.0, 3.0, 4.0);\nw = f32x4(1.0, 1.0, 1.0, 1.0);\n\nr = v + w;        # all four lanes added in one instruction\nprint r.x;        # 2.0  — lane access with .x .y .z .w\nprint r.sum();    # 14.0 — horizontal sum of all lanes\n```\n\nLane accessors: `.x .y .z .w`. Reductions: `.sum()`, `.dot(other)`; math: `.sqrt()`, `.min(o)`, `.max(o)`. A splat constructor `f32x4(scalar)` fills all four lanes with one value — the bread and butter of physics loops.\n\nThis exercise needs the real compiler — run it with `gary run --deny all simd.gary`.\n\n### Your task\nAdd the two vectors and print `r.x` and `r.sum()`:\n\n```\n2.0\n14.0\n```",
+      "expected_stdout": "2.0\n14.0",
+      "flags": [
+        "--deny",
+        "all"
+      ],
+      "hints": [
+        "Both vectors as given: `v = f32x4(1.0, 2.0, 3.0, 4.0);` and `w = f32x4(1.0, 1.0, 1.0, 1.0);`",
+        "One line: `r = v + w;` — SIMD addition looks like scalar addition.",
+        "Print `r.x` (lane 0) then `r.sum()` (all four lanes: 2+3+4+5 = 14)."
+      ],
+      "id": "097",
+      "module": 10,
+      "module_title": "Modules & Capabilities",
+      "solution_code": "v = f32x4(1.0, 2.0, 3.0, 4.0);\nw = f32x4(1.0, 1.0, 1.0, 1.0);\n\nr = v + w;\nprint r.x;\nprint r.sum();\n",
+      "starter_code": "# 1. Build v = f32x4(1.0, 2.0, 3.0, 4.0) and w = f32x4(1.0, 1.0, 1.0, 1.0).\n# 2. Add them into r, then print r.x and r.sum().\n",
+      "title": "f32x4: Four Numbers, One Register",
+      "type": "code"
+    },
+    {
+      "body_md": "## Hardware-Accelerated 2D, Built In\n`import window;` (capability-gated) opens a GPU-backed window via winit + wgpu — no engine, no dependencies. The whole game loop:\n\n```\nimport window;\n\nfx main():\n    if !window.open(\"Gary 2D\", 800, 600):\n        ret;                        # no display? exit gracefully\n    end:\n    x = 360.0;\n    while window.poll():            # pump OS events, update dt\n        dt = window.dt();\n        if window.key_down(\"D\") or window.key_down(\"RIGHT\"):\n            x = x + 320.0 * dt;     # frame-rate independent movement\n        end:\n        window.clear(0.06, 0.07, 0.11, 1.0);\n        window.rect(x, 260.0, 64.0, 64.0, 0.98, 0.45, 0.12, 1.0);\n        window.present();           # one draw call for the batched frame\n    end:\nend:\n```\n\nKey points: `window.poll()` returns false when the user closes; `dt` makes movement time-based, not frame-based; drawing is batched — `rect`/`tri` queue geometry and `present()` flushes it in one GPU call. The `window_demo` benchmark sustains 144 FPS with 200 animated quads.\n\nHeadless machines (CI) simply get `window.open() == false` — that's why the guard is mandatory and why lessons don't grade real windows.",
+      "diagram_svg": "<svg viewBox='0 0 760 190' xmlns='http://www.w3.org/2000/svg'><defs><style>.b{fill:#161922;stroke:#4f9cff;stroke-width:2}.g{fill:#161922;stroke:#3ddc97;stroke-width:2}.lbl{fill:#e6eaf2;font:600 13px monospace;text-anchor:middle}.sub{fill:#9aa4b8;font:11px system-ui;text-anchor:middle}.arr{stroke:#9aa4b8;stroke-width:2;fill:none}</style></defs><rect class='b' x='20' y='30' width='200' height='110'/><text class='lbl' x='120' y='58'>window.open</text><text class='sub' x='120' y='82'>title, width, height</text><text class='sub' x='120' y='102'>false = no display</text><text class='sub' x='120' y='122'>-&gt; exit gracefully</text><rect class='b' x='280' y='30' width='200' height='110'/><text class='lbl' x='380' y='58'>while window.poll():</text><text class='sub' x='380' y='82'>dt = window.dt()</text><text class='sub' x='380' y='102'>key_down / mouse_x</text><text class='sub' x='380' y='122'>false = user closed</text><rect class='g' x='540' y='30' width='200' height='110'/><text class='lbl' x='640' y='58'>clear / rect / present</text><text class='sub' x='640' y='82'>batch geometry</text><text class='sub' x='640' y='102'>one GPU draw call</text><text class='sub' x='640' y='122'>144 FPS @ 200 quads</text><path class='arr' d='M220 85 H280 M480 85 H540'/></svg>",
+      "id": "098",
+      "module": 10,
+      "module_title": "Modules & Capabilities",
+      "title": "window: The 2D Game Loop",
+      "type": "visual"
+    },
+    {
+      "body_md": "## The Course in One Program\nEverything you've learned composes into this: an **enum** for the result categories (Module 7), a **function** that classifies by trial division (Module 4), a **match** that turns categories into words (Module 3), and a loop that drives it all:\n\n```\nenum Category:\n    One;\n    Prime;\n    Composite;\nend:\n\nfx classify(int n) -> Category:\n    if n == 1:\n        ret Category.One;\n    end:\n    d = 2;\n    while d * d <= n:\n        if n % d == 0:\n            ret Category.Composite;\n        end:\n        d = d + 1;\n    end:\n    ret Category.Prime;\nend:\n\nfx describe(Category c) -> str:\n    match c:\n        case Category.One:\n            ret \"one\";\n        case Category.Prime:\n            ret \"prime\";\n        case Category.Composite:\n            ret \"composite\";\n    end:\nend:\n\nfor n in 1..=10:\n    print f\"{n}: {describe(classify(n))}\";\nend:\n```\n\nThe `while d * d <= n` trial division only tests factors up to √n — the classic optimization.\n\nThis exercise needs the real compiler — run it with `gary run --deny all primes.gary`.\n\n### Your task\nWrite all three pieces (enum, `classify`, `describe`) and print the classification for 1 through 10:\n\n```\n1: one\n2: prime\n3: prime\n4: composite\n5: prime\n6: composite\n7: prime\n8: composite\n9: composite\n10: composite\n```",
+      "expected_stdout": "1: one\n2: prime\n3: prime\n4: composite\n5: prime\n6: composite\n7: prime\n8: composite\n9: composite\n10: composite",
+      "flags": [
+        "--deny",
+        "all"
+      ],
+      "hints": [
+        "Enum first, then `classify`, then `describe`, then the loop — top to bottom.",
+        "The inner `while d * d <= n:` with `if n % d == 0: ret Category.Composite;` is the divisor scan.",
+        "The f-string nests two calls: `f\"{n}: {describe(classify(n))}\"` — inner call runs first."
+      ],
+      "id": "099",
+      "module": 10,
+      "module_title": "Modules & Capabilities",
+      "solution_code": "enum Category:\n    One;\n    Prime;\n    Composite;\nend:\n\nfx classify(int n) -> Category:\n    if n == 1:\n        ret Category.One;\n    end:\n    d = 2;\n    while d * d <= n:\n        if n % d == 0:\n            ret Category.Composite;\n        end:\n        d = d + 1;\n    end:\n    ret Category.Prime;\nend:\n\nfx describe(Category c) -> str:\n    match c:\n        case Category.One:\n            ret \"one\";\n        case Category.Prime:\n            ret \"prime\";\n        case Category.Composite:\n            ret \"composite\";\n    end:\nend:\n\nfor n in 1..=10:\n    print f\"{n}: {describe(classify(n))}\";\nend:\n",
+      "starter_code": "# 1. enum Category: One; Prime; Composite;\n# 2. fx classify(int n) -> Category — One for 1, Composite when any\n#    divisor d (2, 3, ...) with d * d <= n divides n, else Prime.\n# 3. fx describe(Category c) -> str — \"one\" / \"prime\" / \"composite\".\n# 4. Loop n in 1..=10 printing f\"{n}: {describe(classify(n))}\".\n",
+      "title": "Capstone: Prime Classifier",
+      "type": "code"
+    },
+    {
+      "body_md": "Ten questions across the whole course — from `print` to SIMD. Miss none and you've earned the full hundred.",
+      "id": "100",
+      "module": 10,
+      "module_title": "Modules & Capabilities",
+      "questions": [
+        {
+          "answer_index": 1,
+          "explanation": "Lesson 003's golden rule. Curly braces belong to map literals and f-strings only.",
+          "options": [
+            "`}`",
+            "`end:`",
+            "`done;`",
+            "a blank line"
+          ],
+          "prompt": "Statements end with `;`, blocks open with `:` — and close with…"
+        },
+        {
+          "answer_index": 1,
+          "explanation": "push grows the list to 4 elements. Fixed arrays `[T; N]` can't push at all.",
+          "options": [
+            "3",
+            "4",
+            "40",
+            "compile error"
+          ],
+          "prompt": "`nums = [10, 20, 30];` — what does `nums.push(40); print nums.len();` show?"
+        },
+        {
+          "answer_index": 0,
+          "explanation": "Semicolon-terminated variants, `case EnumName.Variant:` arms — and the match must cover every variant or the compile fails.",
+          "options": [
+            "`enum E: A; B; end:` with arm `case E.A:`",
+            "`enum E: A, B, end:` with arm `A =>`",
+            "`enum E { A, B }` with arm `E::A:`",
+            "`enum E: A; B; end:` with arm `case A:`"
+          ],
+          "prompt": "Which is a CORRECT enum declaration and match arm?"
+        },
+        {
+          "answer_index": 1,
+          "explanation": "By-value semantics keep callers safe; `inout` is the explicit, signature-visible exception — lesson 037's whole point.",
+          "options": [
+            "All parameters mutate by default",
+            "The `inout` keyword opts that parameter into in-place mutation",
+            "hp is a global",
+            "It returns the new value which the caller assigns"
+          ],
+          "prompt": "What makes `fx apply_damage(inout int hp, int dmg)` able to change the caller's `health`?"
+        },
+        {
+          "answer_index": 1,
+          "explanation": "Per-frame garbage becomes one sweep instead of thousands of frees — and escaping values are auto-promoted. The arena_frame benchmark: 500 frames × 200 entities in 3 ms.",
+          "options": [
+            "It disables bounds checks",
+            "It bulk-recycles the frame's temporaries in one deterministic sweep",
+            "It runs the loop on the GPU",
+            "It caches the loop between frames"
+          ],
+          "prompt": "Why is `arena:` the game-loop pattern?"
+        },
+        {
+          "answer_index": 1,
+          "explanation": "The compiler's message even lists your options: `??`, `try`/`?`, or try/catch. Ignoring errors is not a thing Gary does.",
+          "options": [
+            "a runtime panic",
+            "a compile error — Gary refuses to build it",
+            "allowed with a warning",
+            "silently converted to zero"
+          ],
+          "prompt": "An unhandled `-> int?` call is…"
+        },
+        {
+          "answer_index": 1,
+          "explanation": "Capabilities are explicit and non-escalatable: an imported module can never grant itself more access than you gave it. `deny [fs];` revokes across the program.",
+          "options": [
+            "Installs the storage module",
+            "Grants the fs capability to that import — non-escalatable",
+            "Denies fs access to storage",
+            "Imports only the fs function"
+          ],
+          "prompt": "`import storage with [fs];` does what?"
+        },
+        {
+          "answer_index": 0,
+          "explanation": "spawn schedules on the work-stealing pool and returns Task[T]; join() retrieves. Recursion is fine — only `inout` and fallible functions can't be spawned.",
+          "options": [
+            "`Task[int]` you `.join()` for the result",
+            "thread ID you wait on with sleep",
+            "list of partial results",
+            "compile error — fib is recursive"
+          ],
+          "prompt": "`spawn fib(18)` gives you a…"
+        },
+        {
+          "answer_index": 2,
+          "explanation": "1 + 2 + 3 + 4 = 10.0. SIMD lanes add in one hardware instruction; sum() folds them horizontally.",
+          "options": [
+            "1.0",
+            "4.0",
+            "10.0",
+            "a new f32x4 with the sum in every lane"
+          ],
+          "prompt": "`f32x4(1.0, 2.0, 3.0, 4.0).sum()` returns…"
+        },
+        {
+          "answer_index": 1,
+          "explanation": "You know types, control flow, functions, collections, strings, structs, enums, errors, arenas, modules, capabilities, spawn, SIMD — and the window module is waiting. `gary new`, then build something and measure it. Welcome to Gary.",
+          "options": [
+            "Nothing — Gary is only a toy",
+            "Whatever you want: `gary new my_project`, the benchmarks as templates, and the benchmarks' honest advice — measure on your own hardware",
+            "Only console programs are possible",
+            "You must rewrite the compiler first"
+          ],
+          "prompt": "You've reached lesson 100. What's the real answer to \"what do I build next\"?"
+        }
+      ],
+      "title": "Lesson 100: The Final Check",
+      "type": "quiz"
     }
   ],
   "modules": [
@@ -1988,6 +2718,14 @@
     {
       "id": 8,
       "title": "Errors & Robustness"
+    },
+    {
+      "id": 9,
+      "title": "Memory & Performance"
+    },
+    {
+      "id": 10,
+      "title": "Modules & Capabilities"
     }
   ]
 }
