@@ -9,6 +9,7 @@ import { highlightGary } from "@/lib/gary/highlight";
 import { EXAMPLES } from "@/lib/gary/examples";
 import {
   GARY_VERSION,
+  INSTALLER_ASSETS,
   RELEASE_ASSETS,
   RELEASE_URL,
   TEST_COUNT,
@@ -230,8 +231,11 @@ const SAFETY_ROWS = [
   },
 ];
 
-const INSTALL_SH = `./install/install.sh     # Linux & macOS -> ~/.local/bin/gary
-.\\install\\install.ps1    # Windows       -> %LOCALAPPDATA%\\Gary\\bin`;
+const CHECKSUM_SH = `# Windows (PowerShell) - print the hash, compare with SHA256SUMS.txt
+Get-FileHash Gary-${GARY_VERSION}-Setup.exe -Algorithm SHA256
+
+# Linux / macOS - checks every file against SHA256SUMS.txt
+sha256sum -c SHA256SUMS.txt`;
 
 const FIRST_RUN = `gary run hello.gary             # compile & run in RAM (ms-fast)
 gary build hello.gary -o hello  # standalone native binary
@@ -492,7 +496,7 @@ export default function Home() {
         <div className="mx-auto max-w-6xl px-6 py-20">
           <Eyebrow>get gary</Eyebrow>
           <h2 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">
-            One binary. Zero config.
+            One installer. Zero config.
           </h2>
           <div className="mt-10 grid gap-10 lg:grid-cols-2">
             <div className="min-w-0 space-y-8">
@@ -500,17 +504,88 @@ export default function Home() {
                 <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-gary-500/40 bg-gary-500/10 font-mono text-sm text-gary-300">
                   1
                 </div>
-                <div>
-                  <h3 className="font-semibold">Grab a release binary</h3>
+                <div className="min-w-0 flex-1">
+                  <h3 className="font-semibold">Run the installer</h3>
                   <p className="mt-1.5 text-sm leading-relaxed text-mist">
-                    Direct downloads for v{GARY_VERSION} (from{" "}
+                    The Windows installer sets up everything — <Code>gary</Code> on your
+                    PATH, <Code>garyc</Code> (the self-hosted compiler written in Gary), and
+                    the bundled MinGW C compiler so <Code>--release</Code> works with zero
+                    external setup. No admin rights required. The setup binary is unsigned:
+                    SmartScreen may ask for <em>More info → Run anyway</em>.
+                  </p>
+                  <ul className="mt-3 space-y-1.5 text-sm">
+                    {INSTALLER_ASSETS.map((a) => (
+                      <li key={a.file} className="flex flex-col gap-0.5 sm:flex-row sm:items-baseline sm:gap-2">
+                        <a
+                          href={releaseAssetUrl(a.file)}
+                          className="shrink-0 font-mono text-xs text-gary-300 underline underline-offset-4 hover:text-gary-100"
+                        >
+                          {a.file}
+                        </a>
+                        <span className="text-xs leading-relaxed text-mist">{a.note}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="mt-3 text-xs leading-relaxed text-mist">
+                    Linux: grab the{" "}
+                    <a
+                      href={releaseAssetUrl("gary-linux-x86_64-bundle.tar.gz")}
+                      className="text-gary-300 underline underline-offset-4 hover:text-gary-100"
+                    >
+                      bundle tarball
+                    </a>{" "}
+                    (includes the installer script) or run{" "}
+                    <Code>./install/install.sh</Code> from a source checkout.
+                  </p>
+                </div>
+              </div>
+              <div className="flex gap-4">
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-gary-500/40 bg-gary-500/10 font-mono text-sm text-gary-300">
+                  2
+                </div>
+                <div className="min-w-0 flex-1">
+                  <h3 className="font-semibold">Verify the checksum</h3>
+                  <p className="mt-1.5 text-sm leading-relaxed text-mist">
+                    Every release ships a <Code>SHA256SUMS.txt</Code>. Check your download
+                    against it before running anything — it catches corrupted or
+                    tampered copies:
+                  </p>
+                  <CodeBlock code={CHECKSUM_SH} lineNumbers={false} className="mt-3" />
+                  <p className="mt-2 text-xs leading-relaxed text-mist">
+                    Every hash in <Code>SHA256SUMS.txt</Code> must match. If one doesn&apos;t,
+                    delete the file and re-download from{" "}
                     <a
                       href={RELEASE_URL}
                       className="text-gary-300 underline underline-offset-4 hover:text-gary-100"
                     >
                       GitHub Releases
-                    </a>
-                    ):
+                    </a>{" "}
+                    — never from a mirror.
+                  </p>
+                </div>
+              </div>
+              <div className="flex gap-4">
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-gary-500/40 bg-gary-500/10 font-mono text-sm text-gary-300">
+                  3
+                </div>
+                <div className="min-w-0 flex-1">
+                  <h3 className="font-semibold">Say hello</h3>
+                  <p className="mt-1.5 text-sm text-mist">
+                    Save <Code>print "Hello from Gary!";</Code> as{" "}
+                    <Code>hello.gary</Code>, then:
+                  </p>
+                  <CodeBlock code={FIRST_RUN} lineNumbers={false} className="mt-3" />
+                </div>
+              </div>
+              <div className="flex gap-4">
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-line font-mono text-sm text-mist">
+                  +
+                </div>
+                <div className="min-w-0 flex-1">
+                  <h3 className="font-semibold text-mist">Advanced: raw binaries</h3>
+                  <p className="mt-1.5 text-sm leading-relaxed text-mist">
+                    For scripting, CI, or machines where you manage PATH yourself — direct
+                    downloads for v{GARY_VERSION}:
                   </p>
                   <ul className="mt-3 space-y-1.5 text-sm">
                     {RELEASE_ASSETS.map((a) => (
@@ -525,29 +600,11 @@ export default function Home() {
                       </li>
                     ))}
                   </ul>
-                </div>
-              </div>
-              <div className="flex gap-4">
-                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-gary-500/40 bg-gary-500/10 font-mono text-sm text-gary-300">
-                  2
-                </div>
-                <div className="min-w-0 flex-1">
-                  <h3 className="font-semibold">Install it to your PATH</h3>
-                  <p className="mt-1.5 text-sm text-mist">No admin rights required. The installer also sets up <Code>garyc</Code>, the self-hosted compiler written in Gary.</p>
-                  <CodeBlock code={INSTALL_SH} lineNumbers={false} className="mt-3" />
-                </div>
-              </div>
-              <div className="flex gap-4">
-                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-gary-500/40 bg-gary-500/10 font-mono text-sm text-gary-300">
-                  3
-                </div>
-                <div className="min-w-0 flex-1">
-                  <h3 className="font-semibold">Say hello</h3>
-                  <p className="mt-1.5 text-sm text-mist">
-                    Save <Code>print "Hello from Gary!";</Code> as{" "}
-                    <Code>hello.gary</Code>, then:
+                  <p className="mt-3 text-xs leading-relaxed text-mist">
+                    Raw-binary users install manually:{" "}
+                    <Code>./install/install.sh</Code> (Linux) or{" "}
+                    <Code>.\\install\\install.ps1</Code> (Windows).
                   </p>
-                  <CodeBlock code={FIRST_RUN} lineNumbers={false} className="mt-3" />
                 </div>
               </div>
             </div>

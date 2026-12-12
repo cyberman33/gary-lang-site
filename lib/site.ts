@@ -18,14 +18,30 @@ export const SITE_ORIGIN = `${SITE_URL}${BASE_PATH}`;
 
 // Assets attached to the latest release (see .github/workflows/release.yml
 // in the private source repo). Links resolve against GARY_VERSION.
+// Installer names must match packaging/build_windows_installer.ps1 outputs:
+//   dist\Gary-<ver>-Setup.exe  and  dist\gary-<ver>-windows-x64.zip
 export const RELEASE_TAG = `v${GARY_VERSION}`;
 export const RELEASE_URL = `${GITHUB_URL}/releases/tag/${RELEASE_TAG}`;
-export const RELEASE_ASSETS: { file: string; label: string; note: string }[] = [
+export const releaseAssetUrl = (file: string) =>
+  `${GITHUB_URL}/releases/download/${RELEASE_TAG}/${file}`;
+
+// The recommended path: the Windows installer bundles the MinGW C compiler
+// and the self-hosted garyc, sets up PATH, needs no admin rights.
+export const INSTALLER_ASSETS: { file: string; label: string; note: string }[] = [
   {
-    file: "gary-windows-x86_64.exe",
-    label: "Windows x64",
-    note: "JIT runs out of the box; for the --release C pipeline add a MinGW-w64 gcc (e.g. WinLibs) to PATH",
+    file: `Gary-${GARY_VERSION}-Setup.exe`,
+    label: "Windows installer (recommended)",
+    note: "bundles the MinGW C compiler + garyc, sets up PATH — no admin rights",
   },
+  {
+    file: `gary-${GARY_VERSION}-windows-x64.zip`,
+    label: "Windows portable zip",
+    note: "same toolchain without installing — unzip and run",
+  },
+];
+
+// Direct binaries for scripting, CI, or Linux users (installers cover Windows).
+export const RELEASE_ASSETS: { file: string; label: string; note: string }[] = [
   {
     file: "gary-linux-x86_64-musl",
     label: "Linux x64 (static)",
@@ -42,10 +58,13 @@ export const RELEASE_ASSETS: { file: string; label: string; note: string }[] = [
     note: "gary + self-hosted garyc so --release works out of the box",
   },
   {
+    file: "gary-windows-x86_64.exe",
+    label: "Windows x64 (raw binary)",
+    note: "JIT out of the box; for the --release C pipeline add a MinGW-w64 gcc to PATH",
+  },
+  {
     file: "SHA256SUMS.txt",
     label: "SHA-256 checksums",
-    note: "verify your download",
+    note: "verify every download before running it",
   },
 ];
-export const releaseAssetUrl = (file: string) =>
-  `${GITHUB_URL}/releases/download/${RELEASE_TAG}/${file}`;
