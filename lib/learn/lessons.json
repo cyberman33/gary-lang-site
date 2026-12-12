@@ -689,6 +689,689 @@
       ],
       "title": "match: case Arms & else",
       "type": "quiz"
+    },
+    {
+      "body_md": "## A Loop Inside a Loop\nLoops nest naturally: the inner loop runs to completion **for every single iteration** of the outer loop.\n\n```\nfor row in 1..=2:\n    for col in 1..=3:\n        print f\"{row}/{col}\";\n    end:\nend:\n```\n\nThat prints `1/1`, `1/2`, `1/3`, then `2/1`, `2/2`, `2/3` — 6 lines total (2 × 3).\n\n### Your task\nPrint the 3 × 3 times table with `f\"{r}x{c}={r * c}\"` — exactly these nine lines:\n\n```\n1x1=1\n1x2=2\n1x3=3\n2x1=2\n2x2=4\n2x3=6\n3x1=3\n3x2=6\n3x3=9\n```",
+      "expected_stdout": "1x1=1\n1x2=2\n1x3=3\n2x1=2\n2x2=4\n2x3=6\n3x1=3\n3x2=6\n3x3=9",
+      "flags": [
+        "--deny",
+        "all"
+      ],
+      "hints": [
+        "Outer loop: `for r in 1..=3:` — inner loop: `for c in 1..=3:`.",
+        "The f-string does the math: `print f\"{r}x{c}={r * c}\";`",
+        "Each loop needs its own `end:` — inner first, then outer."
+      ],
+      "id": "026",
+      "module": 3,
+      "module_title": "Control Flow",
+      "playground": true,
+      "solution_code": "for r in 1..=3:\n    for c in 1..=3:\n        print f\"{r}x{c}={r * c}\";\n    end:\nend:\n",
+      "starter_code": "# Print the 3x3 times table, one line per pair (r = row, c = column):\n# 1x1=1 ... 3x3=9\nfor r in 1..=3:\n    # inner loop here\nend:\n",
+      "title": "Nested Loops: Times Table",
+      "type": "code"
+    },
+    {
+      "body_md": "## Steering From Inside\nTwo statements control a loop from within:\n\n- **`skip;`** (alias `continue`) — abandon this iteration, jump straight to the next one.\n- **`stop;`** (alias `break`) — leave the loop entirely.\n\nOrder matters: put the `skip` check before the `stop` check when you want skipped values to never trigger the stop.\n\n### Your task\nCount from `1` to `10` with `for i in 1..=10`, but **skip every even number** and **stop before printing anything greater than 7** — output exactly:\n\n```\n1\n3\n5\n7\n```",
+      "expected_stdout": "1\n3\n5\n7",
+      "flags": [
+        "--deny",
+        "all"
+      ],
+      "hints": [
+        "Even test: `if i % 2 == 0: skip; end:`",
+        "Stop test: `if i > 7: stop; end:` — it only ever sees odd numbers, because evens already skipped.",
+        "Trace by hand: 1 prints, 2 skips, … 7 prints, 8 skips (even!), 9 is odd and > 7 — stop."
+      ],
+      "id": "027",
+      "module": 3,
+      "module_title": "Control Flow",
+      "playground": true,
+      "solution_code": "for i in 1..=10:\n    if i % 2 == 0:\n        skip;\n    end:\n    if i > 7:\n        stop;\n    end:\n    print i;\nend:\n",
+      "starter_code": "# Count 1..=10:\n# - skip every even number\n# - stop before printing anything greater than 7\nfor i in 1..=10:\n    print i;\nend:\n",
+      "title": "skip & stop: Filtering a Loop",
+      "type": "code"
+    },
+    {
+      "body_md": "## The Two Patterns Behind Half of All Programs\nAn **accumulator** is a variable that a loop keeps updating:\n\n- **Sum**: start `total = 0;`, add each element inside the loop.\n- **Max**: start with the first element, then keep any element that beats it.\n\n```\nbest = nums[0];\nfor n in nums:\n    if n > best:\n        best = n;\n    end:\nend:\n```\n\n### Your task\nWith the starter's `data = [4, 1, 7, 3];`, compute both patterns and print exactly:\n\n```\n15\n7\n```\n\nLine 1 is the sum of every element, line 2 is the largest element. Store them in variables named `total` and `best` (the hidden checks look for them).",
+      "expected_stdout": "15\n7",
+      "flags": [
+        "--deny",
+        "all"
+      ],
+      "hints": [
+        "Sum: `total = 0;` before the loop, `total = total + n;` inside it.",
+        "Max: seed `best = data[0];` — then replace it whenever `n > best`.",
+        "Two separate loops (or one loop doing both) — the output order is sum, then max."
+      ],
+      "id": "028",
+      "module": 3,
+      "module_title": "Control Flow",
+      "playground": true,
+      "solution_code": "data = [4, 1, 7, 3];\n\ntotal = 0;\nbest = data[0];\nfor n in data:\n    total = total + n;\n    if n > best:\n        best = n;\n    end:\nend:\nprint total;\nprint best;\n",
+      "starter_code": "data = [4, 1, 7, 3];\n\n# Print the SUM of all elements, then the LARGEST element:\n# 15\n# 7\n",
+      "title": "Accumulators: Sum & Max",
+      "type": "code"
+    },
+    {
+      "body_md": "## Two More Ways to Iterate\n`range()` comes in two forms:\n\n- `range(6)` — counts `0, 1, 2, 3, 4, 5` (like `0..6`)\n- `range(2, 6)` — counts from 2 up to (but **not including**) 6: `2, 3, 4, 5`\n\nAnd `for x in someList:` visits each **value** directly — no index bookkeeping:\n\n```\nfor score in scores:\n    total = total + score;\nend:\n```\n\n### Your task\nPart 1: loop `for i in range(2, 6)` and print each number (four lines).\nPart 2: with the starter's `scores = [10, 20, 30];`, sum them with a for-in loop into a variable named `total` and print it.\n\n```\n2\n3\n4\n5\n60\n```",
+      "expected_stdout": "2\n3\n4\n5\n60",
+      "flags": [
+        "--deny",
+        "all"
+      ],
+      "hints": [
+        "`range(2, 6)` stops BEFORE 6 — the second argument is exclusive, just like `2..6`.",
+        "For the sum: `total = 0;` then `for s in scores: total = total + s; end:`",
+        "`range(2, 6)` and `2..6` produce exactly the same numbers — pick whichever reads better."
+      ],
+      "id": "029",
+      "module": 3,
+      "module_title": "Control Flow",
+      "playground": true,
+      "solution_code": "scores = [10, 20, 30];\n\nfor i in range(2, 6):\n    print i;\nend:\n\ntotal = 0;\nfor s in scores:\n    total = total + s;\nend:\nprint total;\n",
+      "starter_code": "scores = [10, 20, 30];\n\n# Part 1: print every number from range(2, 6), one per line (2, 3, 4, 5)\n# Part 2: sum the scores with a for-in loop into a variable named 'total',\n#         then print it (60)\n",
+      "title": "range(start, stop) & for-in Lists",
+      "type": "code"
+    },
+    {
+      "body_md": "Five checks over Module 3: branching, all three loop forms, `skip`/`stop`, and `match`.",
+      "id": "030",
+      "module": 3,
+      "module_title": "Control Flow",
+      "questions": [
+        {
+          "answer_index": 3,
+          "explanation": "The outer loop runs 2 times; the inner `range(3)` runs 3 times per outer pass — 2 × 3 = 6 lines (`1-0`,`1-1`,`1-2`,`2-0`,`2-1`,`2-2`).",
+          "options": [
+            "2",
+            "3",
+            "5",
+            "6"
+          ],
+          "prompt": "How many lines does this print?\n\n```\nfor r in 1..=2:\n    for c in range(3):\n        print f\"{r}-{c}\";\n    end:\nend:\n```"
+        },
+        {
+          "answer_index": 1,
+          "explanation": "The two-argument form starts at the first argument and stops BEFORE the second — `3, 4, 5`. Identical to `3..6`.",
+          "options": [
+            "3, 4, 5, 6",
+            "3, 4, 5",
+            "0, 1, 2, 3, 4, 5, 6",
+            "6, 5, 4, 3"
+          ],
+          "prompt": "What does `range(3, 6)` produce?"
+        },
+        {
+          "answer_index": 1,
+          "explanation": "`skip` (continue) abandons the current iteration only; `stop` (break) exits the loop entirely. Both have longer aliases.",
+          "options": [
+            "restart the loop / exit the program",
+            "jump to the next iteration / leave the loop",
+            "leave the loop / jump to the next iteration",
+            "pause and resume the loop"
+          ],
+          "prompt": "In `for i in 1..=5`, what do `skip;` and `stop;` do respectively?"
+        },
+        {
+          "answer_index": 1,
+          "explanation": "n goes 3, then 6 — the stop fires at 6 and the loop exits before n can reach 9. The printed value is 6.",
+          "options": [
+            "9",
+            "6",
+            "12",
+            "the loop never ends"
+          ],
+          "prompt": "Guess the output:\n\n```\nn = 0;\nwhile n < 10:\n    n = n + 3;\n    if n == 6:\n        stop;\n    end:\nend:\nprint n;\n```"
+        },
+        {
+          "answer_index": 1,
+          "explanation": "for-in over a list yields each VALUE. Option A would also work if `i` were produced by `range(len(cmds))` — but `cmds[i]` with `for i in cmds` iterates values, not indices, so `cmds[\"walk\"]` fails.",
+          "options": [
+            "`for i in cmds: print cmds[i]; end:`",
+            "`for c in cmds: print c; end:`",
+            "`for c in range(cmds): print c; end:`",
+            "`while cmds: print c; end:`"
+          ],
+          "prompt": "For `cmds = [\"walk\", \"jump\"]`, which loop prints each command with no extra lines?"
+        }
+      ],
+      "title": "Module 3 Review",
+      "type": "quiz"
+    },
+    {
+      "body_md": "## Reading a Function Declaration\nA Gary function is `fx`, parameters use C-style **`type name`** order, and the return type follows `->` (optional when inferable):\n\n```\nfx greet(str name, str greeting = \"Hello\") -> str:\n    ret f\"{greeting}, {name}!\";\nend:\n```\n\n- **parameters** — `type name`, separated by commas; defaults with `=`\n- **`-> str`** — the return type; write it once the function returns something\n- **`ret`** (alias `return`) — hands a value back and exits the function\n- **call site** — `greet(\"Ada\")` or with names: `greet(name = \"Ada\")`\n\nProgram shape: script mode declares `fx` helpers and calls them from top-level statements; app mode puts the calls inside `fx main():`. The two executable shapes still never mix.",
+      "diagram_svg": "<svg viewBox='0 0 760 230' xmlns='http://www.w3.org/2000/svg'><defs><style>.box{fill:#161922;stroke:#4f9cff;stroke-width:2}.ret{fill:#161922;stroke:#3ddc97;stroke-width:2}.lbl{fill:#e6eaf2;font:600 13px monospace;text-anchor:middle}.sub{fill:#9aa4b8;font:11px system-ui;text-anchor:middle}.ann{fill:#f7b955;font:600 12px system-ui;text-anchor:middle}</style></defs><rect class='box' x='20' y='20' width='430' height='120'/><text class='lbl' x='235' y='52'>fx greet(str name, str greeting = \"Hello\") -&gt; str:</text><text class='lbl' x='235' y='82'>    ret f\"{greeting}, {name}\";</text><text class='lbl' x='235' y='112'>end:</text><text class='ann' x='72' y='165'>^ fx keyword</text><text class='ann' x='200' y='165'>^ params: type name</text><text class='ann' x='345' y='165'>^ default value</text><text class='ann' x='445' y='165'>^ return type</text><rect class='box' x='500' y='20' width='240' height='52'/><text class='lbl' x='620' y='42'>greet(\"Ada\")</text><text class='sub' x='620' y='60'>positional call -&gt; \"Hello, Ada!\"</text><rect class='box' x='500' y='88' width='240' height='52'/><text class='lbl' x='620' y='110'>greet(name = \"Ada\")</text><text class='sub' x='620' y='128'>named call - same result</text><rect class='ret' x='500' y='156' width='240' height='52'/><text class='lbl' x='620' y='178'>ret value;</text><text class='sub' x='620' y='196'>hands the result back &amp; exits</text></svg>",
+      "id": "031",
+      "module": 4,
+      "module_title": "Functions",
+      "title": "Function Anatomy: fx",
+      "type": "visual"
+    },
+    {
+      "body_md": "## Wrap Logic, Name It, Reuse It\nA function bundles statements under a name. Declare it once, call it many times — the classic first example:\n\n```\nfx square(int x) -> int:\n    ret x * x;\nend:\n\nprint square(5);     # 25\n```\n\nRead the declaration out loud: *\"fx square takes an int x and returns an int.\"* The `-> int` annotation is checked: if the body ever returned a non-int, that would be a compile error.\n\n### Your task\nThe starter calls `triple(4)` and `triple(7)` — write the `triple` function above them so the output is exactly:\n\n```\n12\n21\n```",
+      "expected_stdout": "12\n21",
+      "flags": [
+        "--deny",
+        "all"
+      ],
+      "hints": [
+        "Pattern: `fx triple(int x) -> int:` ... `ret x * 3;` ... `end:`",
+        "Declarations go ABOVE the calls — the file reads top to bottom.",
+        "`-> int` declares the return type; `ret` produces it."
+      ],
+      "id": "032",
+      "module": 4,
+      "module_title": "Functions",
+      "playground": true,
+      "solution_code": "fx triple(int x) -> int:\n    ret x * 3;\nend:\n\nprint triple(4);\nprint triple(7);\n",
+      "starter_code": "# Write the triple function here: takes an int, returns x * 3.\n\nprint triple(4);\nprint triple(7);\n",
+      "title": "Your First fx",
+      "type": "code"
+    },
+    {
+      "body_md": "## The Explicit Entry Point\nSo far every program was **script mode** — statements running directly at the top level. Gary's other shape is **app mode**: an explicit `fx main():` entry point, C-style:\n\n```\nfx main():\n    name = \"Gary\";\n    print f\"hello from {name}\";\nend:\n\nEverything the program does lives inside the `main` block. Locals declared inside belong to `main` only. Remember the golden rule from Module 1: top-level statements and `fx main():` cannot mix — pick one shape per file.\n\nDeclarations (`fx` helpers, `struct`s, `import`s) are allowed in both modes — real apps put helper functions above `main` and call them from inside it.\n\n### Your task\nConvert to app mode: keep a `lang = \"Gary\";` local inside `main` and print exactly:\n\n```\napp mode: Gary!\n```\n\nThis exercise needs the real compiler (the browser sandbox runs script mode only) — run it with `gary run --deny all app.gary`.",
+      "expected_stdout": "app mode: Gary!",
+      "flags": [
+        "--deny",
+        "all"
+      ],
+      "hints": [
+        "Skeleton: `fx main():` on line 1, your statements indented inside, `end:` at the bottom.",
+        "The f-string does the formatting: `print f\"app mode: {lang}!\";`",
+        "No `print` statements at the top level — that would mix the modes and fail to compile."
+      ],
+      "id": "033",
+      "module": 4,
+      "module_title": "Functions",
+      "solution_code": "fx main():\n    lang = \"Gary\";\n    print f\"app mode: {lang}!\";\nend:\n",
+      "starter_code": "# Convert this program to app mode:\n# declare fx main():, keep a local named 'lang' = \"Gary\" inside it,\n# and print exactly: app mode: Gary!\n",
+      "title": "App Mode: fx main()",
+      "type": "code"
+    },
+    {
+      "body_md": "## Data In, Data Out\nParameters are declared in C-style **`type name`** order — `fx area(int w, int h) -> int:` takes two ints and returns an int:\n\n```\nfx area(int w, int h) -> int:\n    ret w * h;\nend:\n\nprint area(3, 4);     # 12\n```\n\nCalls pass arguments **positionally**: `area(5, 2)` means `w = 5`, `h = 2`. The `-> int` return annotation makes the compiler verify every path returns an int.\n\n### Your task\nWrite `area` (width × height) so the starter's calls print exactly:\n\n```\n12\n10\n```",
+      "expected_stdout": "12\n10",
+      "flags": [
+        "--deny",
+        "all"
+      ],
+      "hints": [
+        "Signature: `fx area(int w, int h) -> int:` — note `type name` order, never `name: type` (that's for local variables).",
+        "Body is one line: `ret w * h;`",
+        "Call order is positional: 3 pairs with w, 4 pairs with h."
+      ],
+      "id": "034",
+      "module": 4,
+      "module_title": "Functions",
+      "playground": true,
+      "solution_code": "fx area(int w, int h) -> int:\n    ret w * h;\nend:\n\nprint area(3, 4);\nprint area(5, 2);\n",
+      "starter_code": "# Write area(w, h) = w * h here, then these calls must print 12 and 10:\nprint area(3, 4);\nprint area(5, 2);\n",
+      "title": "Parameters & Return Values",
+      "type": "code"
+    },
+    {
+      "body_md": "## Optional by Default\nA parameter with `= value` becomes optional — callers who skip it get the default:\n\n```\nfx power(int base, int exp = 2) -> int:\n    result = 1;\n    for i in range(exp):\n        result = result * base;\n    end:\n    ret result;\nend:\n\nprint power(5);      # exp defaults to 2  -> 25\nprint power(2, 3);   # exp is 3          -> 8\n```\n\nDefaults must come **after** all required parameters — `fx f(int a = 1, int b)` would be ambiguous.\n\n### Your task\nWrite `power` exactly as above so the starter's calls print:\n\n```\n25\n8\n```",
+      "expected_stdout": "25\n8",
+      "flags": [
+        "--deny",
+        "all"
+      ],
+      "hints": [
+        "Signature: `fx power(int base, int exp = 2) -> int:`",
+        "Loop the exponent: multiply `result` by `base`, `exp` times — `range(exp)` counts 0..exp-1.",
+        "One default covers both calls: `power(5)` uses exp = 2, `power(2, 3)` overrides it."
+      ],
+      "id": "035",
+      "module": 4,
+      "module_title": "Functions",
+      "playground": true,
+      "solution_code": "fx power(int base, int exp = 2) -> int:\n    result = 1;\n    for i in range(exp):\n        result = result * base;\n    end:\n    ret result;\nend:\n\nprint power(5);\nprint power(2, 3);\n",
+      "starter_code": "# Write power(base, exp = 2) = base raised to exp here.\n# These calls must print 25 and 8:\nprint power(5);\nprint power(2, 3);\n",
+      "title": "Default Arguments",
+      "type": "code"
+    },
+    {
+      "body_md": "## Call by Name\nPositional calls rely on argument order. Named arguments (`param = value`) let callers write arguments in ANY order and make call sites self-documenting:\n\n```\nfx greet(str name, str greeting = \"Hello\") -> str:\n    ret f\"{greeting}, {name}!\";\nend:\n\nprint greet(\"Ada\");                        # Hello, Ada!\nprint greet(\"Grace\", greeting = \"Howdy\");  # Howdy, Grace!\nprint greet(greeting = \"Yo\", name = \"Kai\"); # Yo, Kai! — order flipped, fine\n```\n\nNames in calls must match parameter names exactly. Positional and named arguments can mix, but positional ones must come first.\n\n### Your task\nWrite `greet` as above so the starter's three calls print:\n\n```\nHello, Ada!\nHowdy, Grace!\nYo, Kai!\n```",
+      "expected_stdout": "Hello, Ada!\nHowdy, Grace!\nYo, Kai!",
+      "flags": [
+        "--deny",
+        "all"
+      ],
+      "hints": [
+        "Signature: `fx greet(str name, str greeting = \"Hello\") -> str:`",
+        "Body: `ret f\"{greeting}, {name}!\";` — one line.",
+        "The third call passes BOTH by name in swapped order — that only works because names match the declaration."
+      ],
+      "id": "036",
+      "module": 4,
+      "module_title": "Functions",
+      "playground": true,
+      "solution_code": "fx greet(str name, str greeting = \"Hello\") -> str:\n    ret f\"{greeting}, {name}!\";\nend:\n\nprint greet(\"Ada\");\nprint greet(\"Grace\", greeting = \"Howdy\");\nprint greet(greeting = \"Yo\", name = \"Kai\");\n",
+      "starter_code": "# Write greet(name, greeting = \"Hello\") here.\n# These calls must print Hello, Ada! / Howdy, Grace! / Yo, Kai!:\nprint greet(\"Ada\");\nprint greet(\"Grace\", greeting = \"Howdy\");\nprint greet(greeting = \"Yo\", name = \"Kai\");\n",
+      "title": "Named Arguments",
+      "type": "code"
+    },
+    {
+      "body_md": "## Value Semantics, With an Escape Hatch\nGary passes values **by value**: this does NOT affect the caller's variable —\n\n```\nfx drain(int hp):\n    hp = hp - 10;      # mutates a COPY\nend:\n```\n\nTo mutate the caller's variable in place, mark the parameter **`inout`** and pass the variable directly (no `&`, no pointer syntax):\n\n```\nfx apply_damage(inout int hp, int dmg):\n    hp = hp - dmg;\nend:\n\nhealth = 100;\napply_damage(health, 25);\nprint health;          # 75 — the real variable changed\n```\n\n`inout` is deliberate and visible at both ends: the signature announces it, so a caller can never be surprised by mutation. (This exercise needs the real compiler — the browser sandbox doesn't model `inout`.)\n\n### Your task\nWrite `apply_damage` as above; the starter applies 25 then 30 damage. Print `health` after each hit:\n\n```\n75\n45\n```",
+      "expected_stdout": "75\n45",
+      "flags": [
+        "--deny",
+        "all"
+      ],
+      "hints": [
+        "Signature: `fx apply_damage(inout int hp, int dmg):` — no return needed, the mutation IS the effect.",
+        "Body: `hp = hp - dmg;`",
+        "Without `inout` the calls would compile but print 100 twice — the copy would be mutated instead."
+      ],
+      "id": "037",
+      "module": 4,
+      "module_title": "Functions",
+      "solution_code": "fx apply_damage(inout int hp, int dmg):\n    hp = hp - dmg;\nend:\n\nhealth = 100;\n\napply_damage(health, 25);\nprint health;\napply_damage(health, 30);\nprint health;\n",
+      "starter_code": "health = 100;\n\n# Write apply_damage(inout hp, dmg) here so the hits land on 'health':\napply_damage(health, 25);\nprint health;\napply_damage(health, 30);\nprint health;\n",
+      "title": "inout: Explicit In-Place Mutation",
+      "type": "code"
+    },
+    {
+      "body_md": "## Functions That Call Themselves\nA recursive function solves a problem by calling itself on a smaller input, with a **base case** that stops the descent:\n\n```\nfx fact(int n) -> int:\n    if n <= 1:\n        ret 1;            # base case: 0! and 1! are 1\n    end:\n    ret n * fact(n - 1);  # recurse on n - 1\nend:\n\nprint fact(5);   # 5 * 4 * 3 * 2 * 1 = 120\n```\n\nWithout a base case the recursion never ends — Gary's built-in call-depth guard (default 4096) turns runaway recursion into a clean panic instead of a crash.\n\n### Your task\nWrite `fact` as above so the starter's calls print:\n\n```\n120\n1\n```",
+      "expected_stdout": "120\n1",
+      "flags": [
+        "--deny",
+        "all"
+      ],
+      "hints": [
+        "Base case first: `if n <= 1: ret 1; end:`",
+        "Recursive step: `ret n * fact(n - 1);`",
+        "fact(0) hits the base case immediately — that's the second expected line."
+      ],
+      "id": "038",
+      "module": 4,
+      "module_title": "Functions",
+      "playground": true,
+      "solution_code": "fx fact(int n) -> int:\n    if n <= 1:\n        ret 1;\n    end:\n    ret n * fact(n - 1);\nend:\n\nprint fact(5);\nprint fact(0);\n",
+      "starter_code": "# Write fact(n) = n! here (recursive, with a base case).\n# These calls must print 120 and 1:\nprint fact(5);\nprint fact(0);\n",
+      "title": "Recursion: factorials",
+      "type": "code"
+    },
+    {
+      "body_md": "## From Copy-Paste to One Function\nModule 3's grade classifier wrote the same if/elif chain twice — once per score. That's the smell functions remove: write the logic **once**, call it for every score.\n\n```\nfx grade(int score) -> str:\n    if score >= 90:\n        ret \"A\";\n    elif score >= 80:\n        ret \"B\";\n    elif score >= 70:\n        ret \"C\";\n    else:\n        ret \"F\";\n    end:\nend:\n```\n\nEvery branch `ret`s, so the function always returns a letter — the compiler checks that too.\n\n### Your task\nWrite `grade(score)` with the same thresholds as Module 3 (`>= 90` A, `>= 80` B, `>= 70` C, else F) so the starter's calls print:\n\n```\nB\nF\nA\n```",
+      "expected_stdout": "B\nF\nA",
+      "flags": [
+        "--deny",
+        "all"
+      ],
+      "hints": [
+        "Each arm RETURNS instead of printing: `ret \"B\";` etc. — the caller does the printing.",
+        "Highest threshold first: 90, then 80, then 70, then `else`.",
+        "After the if/elif/else chain there is nothing more to do — every path already returned."
+      ],
+      "id": "039",
+      "module": 4,
+      "module_title": "Functions",
+      "playground": true,
+      "solution_code": "fx grade(int score) -> str:\n    if score >= 90:\n        ret \"A\";\n    elif score >= 80:\n        ret \"B\";\n    elif score >= 70:\n        ret \"C\";\n    else:\n        ret \"F\";\n    end:\nend:\n\nprint grade(86);\nprint grade(59);\nprint grade(91);\n",
+      "starter_code": "# Write grade(score) -> str here: >= 90 A, >= 80 B, >= 70 C, else F.\n# One function, three calls:\nprint grade(86);\nprint grade(59);\nprint grade(91);\n",
+      "title": "Mini-Project: Refactor the Classifier",
+      "type": "code"
+    },
+    {
+      "body_md": "Six checks over Module 4: signatures, calling styles, program shapes, and mutation.",
+      "id": "040",
+      "module": 4,
+      "module_title": "Functions",
+      "questions": [
+        {
+          "answer_index": 1,
+          "explanation": "Parameters use C-style `type name` order. The `name: Type` form is for local variable declarations — the classic mix-up.",
+          "options": [
+            "`fx add(a: int, b: int) -> int:`",
+            "`fx add(int a, int b) -> int:`",
+            "`fx add(let a, let b) -> int:`",
+            "`fx add[int a, int b] -> int:`"
+          ],
+          "prompt": "Which parameter declaration matches Gary's rules?"
+        },
+        {
+          "answer_index": 1,
+          "explanation": "Return types are optional when inferable from the `ret`/`return` statements. Annotating them anyway documents intent — you saw both styles in this module.",
+          "options": [
+            "No — return types are always mandatory",
+            "Yes — the return type is inferred from the `ret` statements",
+            "Only in app mode",
+            "Yes, but calls must be annotated"
+          ],
+          "prompt": "`fx double(int x): ret x * 2; end:` — no `-> int` annotation. Does this compile?"
+        },
+        {
+          "answer_index": 1,
+          "explanation": "App mode is one `fx main():` entry point. Option A is the exact mixing error from Module 1; two `main`s collide.",
+          "options": [
+            "`print \"hi\";` followed by `fx main(): ... end:` in the same file",
+            "A `fx main():` block containing all the program's statements",
+            "Top-level `print` calls above AND below a `fx helper():` declaration",
+            "`fx main():` with a second `fx main():` in the same file"
+          ],
+          "prompt": "Which file compiles?"
+        },
+        {
+          "answer_index": 2,
+          "explanation": "The missing argument takes its default, exp = 2, so 5² = 25. Pass `power(5, 3)` for 125.",
+          "options": [
+            "5 (exp missing = error)",
+            "10",
+            "25",
+            "32"
+          ],
+          "prompt": "`power(5)` with signature `fx power(int base, int exp = 2) -> int:` computes…"
+        },
+        {
+          "answer_index": 1,
+          "explanation": "By-value semantics mean a non-inout parameter mutates only a local copy. `inout` is the explicit, signature-visible opt-in to mutating the caller's variable — no surprise aliasing.",
+          "options": [
+            "Gary lacks pass-by-reference entirely",
+            "Values pass by value; `inout` opts THAT parameter into in-place mutation",
+            "`inout` makes the function return the new value",
+            "All parameters mutate callers by default"
+          ],
+          "prompt": "Why does `apply_damage(health, 25)` need the `inout` keyword on `hp` to change `health`?"
+        },
+        {
+          "answer_index": 2,
+          "explanation": "Recursion without a base case never terminates; Gary's built-in depth guard (default 4096) catches it with a clean runtime panic instead of a hard crash.",
+          "options": [
+            "The compiler inserts a default base case",
+            "fact(0) returns 1 anyway",
+            "Infinite recursion — Gary's call-depth guard turns it into a clean panic",
+            "The OS stack overflows and crashes the process"
+          ],
+          "prompt": "In `fact(n)`, what happens if you delete the `if n <= 1: ret 1; end:` base case?"
+        }
+      ],
+      "title": "Module 4 Review",
+      "type": "quiz"
+    },
+    {
+      "body_md": "## Three Containers, Three Jobs\n- **`[T]` growable list** — your everyday container: `push`/`append`/`pop`, indexed reading and writing, `len(x)` or `.len()`. Copy-on-Write value semantics.\n- **`[T; N]` fixed array** — length is part of the type, locked at compile time. No `push`/`pop`. Perfect for things that genuinely have a fixed size (RGB = 3, grid cells).\n- **`{K: V}` map** — key → value lookups: `insert` by assignment, `.has`, `.remove`, fallible `.get` (handle with `??`), `.keys()` / `.values()`.\n\nEvery container prints itself: `print nums;` shows `[10, 20, 30]`, maps show `{\"Ada\": 36}`. Empty containers need a type annotation (`marks: [int] = [];`) — there is nothing to infer from.\n\nIndexing is bounds-checked: out of range panics with the exact index and length — never garbage memory.",
+      "diagram_svg": "<svg viewBox='0 0 760 210' xmlns='http://www.w3.org/2000/svg'><defs><style>.l{fill:#161922;stroke:#4f9cff;stroke-width:2}.f{fill:#161922;stroke:#f7b955;stroke-width:2}.m{fill:#161922;stroke:#3ddc97;stroke-width:2}.lbl{fill:#e6eaf2;font:600 14px monospace;text-anchor:middle}.sub{fill:#9aa4b8;font:11px system-ui;text-anchor:middle}</style></defs><rect class='l' x='15' y='20' width='230' height='170'/><text class='lbl' x='130' y='48'>[T]</text><text class='sub' x='130' y='70'>growable list</text><text class='sub' x='130' y='96'>push / append / pop</text><text class='sub' x='130' y='118'>nums[0] = 99</text><text class='sub' x='130' y='140'>len(nums), .len()</text><text class='sub' x='130' y='162'>for x in nums</text><rect class='f' x='265' y='20' width='230' height='170'/><text class='lbl' x='380' y='48'>[T; N]</text><text class='sub' x='380' y='70'>fixed array</text><text class='sub' x='380' y='96'>length locked at compile time</text><text class='sub' x='380' y='118'>no push / no pop</text><text class='sub' x='380' y='140'>read + write by index</text><text class='sub' x='380' y='162'>grid: [int; 4]</text><rect class='m' x='515' y='20' width='230' height='170'/><text class='lbl' x='630' y='48'>{K: V}</text><text class='sub' x='630' y='70'>map / dictionary</text><text class='sub' x='630' y='96'>ages[\"Ada\"] = 36</text><text class='sub' x='630' y='118'>has / remove</text><text class='sub' x='630' y='140'>get(k) ?? fallback</text><text class='sub' x='630' y='162'>keys() / values()</text></svg>",
+      "id": "041",
+      "module": 5,
+      "module_title": "Collections",
+      "title": "The Collections Map",
+      "type": "visual"
+    },
+    {
+      "body_md": "## The Everyday Container\nA list literal is `[10, 20, 30]` — elements separated by commas, indexed from 0, bounds-checked:\n\n```\nnums = [10, 20, 30];\nprint nums;        # [10, 20, 30] — lists print themselves\nprint nums[1];     # 20\nnums[0] = 99;      # index assignment mutates in place\nprint nums;        # [99, 20, 30]\nprint len(nums);   # 3 — free function; nums.len() also works\n```\n\nReading OR writing out of range is a clean runtime panic (`index 5 out of bounds for length 3`) — never garbage, never silent corruption.\n\n### Your task\nKeep the starter's `nums = [10, 20, 30];` and produce exactly:\n\n```\n[10, 20, 30]\n20\n[99, 20, 30]\n3\n```\n\nThat is: print the list, print element `[1]`, set element `[0]` to `99`, print the list again, print the length.",
+      "expected_stdout": "[10, 20, 30]\n20\n[99, 20, 30]\n3",
+      "flags": [
+        "--deny",
+        "all"
+      ],
+      "hints": [
+        "Line 1 is just `print nums;` — lists format themselves with spaces after commas.",
+        "Mutate before the second print: `nums[0] = 99;`",
+        "`len(nums)` and `nums.len()` are equivalent — pick one."
+      ],
+      "id": "042",
+      "module": 5,
+      "module_title": "Collections",
+      "playground": true,
+      "solution_code": "nums = [10, 20, 30];\n\nprint nums;\nprint nums[1];\nnums[0] = 99;\nprint nums;\nprint len(nums);\n",
+      "starter_code": "nums = [10, 20, 30];\n\n# Print exactly:\n# [10, 20, 30]\n# 20\n# [99, 20, 30]\n# 3\n",
+      "title": "Lists: Build, Read, Write",
+      "type": "code"
+    },
+    {
+      "body_md": "## Stacks Are Free\n`push` adds to the end, `pop` removes and **returns** the last element — together they give you a stack with zero ceremony:\n\n```\nnums = [1, 2];\nnums.push(3);        # or nums.append(3) — same thing\nprint nums;          # [1, 2, 3]\nprint nums.pop();    # 3 — the value comes back\nprint nums;          # [1, 2]\n```\n\nUnder the hood, mutation on a singly-owned list happens in place (Copy-on-Write only clones when a value is shared).\n\n### Your task\nStarting from `nums = [1, 2];`: push `3`, print the list, pop **twice** printing each popped value, then print the final list:\n\n```\n[1, 2, 3]\n3\n2\n[1]\n```",
+      "expected_stdout": "[1, 2, 3]\n3\n2\n[1]",
+      "flags": [
+        "--deny",
+        "all"
+      ],
+      "hints": [
+        "`nums.push(3);` grows the list; `.append(3)` is the identical alias.",
+        "`print nums.pop();` — pop returns the removed value, so it can be printed directly.",
+        "After two pops only `[1]` remains."
+      ],
+      "id": "043",
+      "module": 5,
+      "module_title": "Collections",
+      "playground": true,
+      "solution_code": "nums = [1, 2];\n\nnums.push(3);\nprint nums;\nprint nums.pop();\nprint nums.pop();\nprint nums;\n",
+      "starter_code": "nums = [1, 2];\n\n# 1. push 3 and print the list        -> [1, 2, 3]\n# 2. pop twice, printing each value   -> 3 then 2\n# 3. print the final list             -> [1]\n",
+      "title": "push & pop: Growing and Shrinking",
+      "type": "code"
+    },
+    {
+      "body_md": "## From Loop to List\nComputation + `push` turns a loop into a list:\n\n```\nsquares: [int] = [];      # empty list — the annotation is REQUIRED here\nfor i in 1..=5:\n    squares.push(i * i);\nend:\nprint squares;            # [1, 4, 9, 16, 25]\n```\n\nRemember Module 2's rule: an empty literal has nothing to infer from, so `squares = [];` is a compile error — write `squares: [int] = [];`.\n\n### Your task\nBuild the squares of 1..=5 into a list, print it, then sum it with a for-in loop into `total` and print that:\n\n```\n[1, 4, 9, 16, 25]\n55\n```",
+      "expected_stdout": "[1, 4, 9, 16, 25]\n55",
+      "flags": [
+        "--deny",
+        "all"
+      ],
+      "hints": [
+        "Start: `squares: [int] = [];` — annotation first, pushes second.",
+        "Inside the loop: `squares.push(i * i);`",
+        "Re-use Module 3's sum pattern: `total = 0;` then add each `s` in a `for s in squares` loop."
+      ],
+      "id": "044",
+      "module": 5,
+      "module_title": "Collections",
+      "playground": true,
+      "solution_code": "squares: [int] = [];\nfor i in 1..=5:\n    squares.push(i * i);\nend:\nprint squares;\n\ntotal = 0;\nfor s in squares:\n    total = total + s;\nend:\nprint total;\n",
+      "starter_code": "# Build the squares of 1..=5 into a list named 'squares' (start it empty —\n# don't forget the type annotation!), print it, then print the sum (55).\n",
+      "title": "Building Lists in a Loop",
+      "type": "code"
+    },
+    {
+      "body_md": "## When Size Is a Fact\n`[T; N]` bakes the length into the type: `grid: [int; 4]` holds exactly four ints, forever:\n\n```\ngrid: [int; 4] = [1, 2, 3, 4];\ngrid[2] = 30;\nprint grid;         # [1, 2, 30, 4]\nprint grid.len();   # 4\n# grid.push(5);     # COMPILE ERROR: fixed arrays cannot change length\n```\n\nReach for them when the size is part of the problem — RGB is 3, a tic-tac-toe board is 9, weekdays are 7. The compiler then guarantees the length, and literals with the wrong count are rejected at compile time.\n\n### Your task\nKeep the starter's `grid: [int; 4] = [1, 2, 3, 4];`, set element `[1]` to `60`, then print the grid and its length:\n\n```\n[1, 60, 3, 4]\n4\n```",
+      "expected_stdout": "[1, 60, 3, 4]\n4",
+      "flags": [
+        "--deny",
+        "all"
+      ],
+      "hints": [
+        "The declaration needs the annotation: `grid: [int; 4] = [1, 2, 3, 4];` (already in the starter).",
+        "Mutate with `grid[1] = 60;` — same index syntax as lists.",
+        "Don't try to push — fixed arrays don't grow; the length print is just `grid.len();`"
+      ],
+      "id": "045",
+      "module": 5,
+      "module_title": "Collections",
+      "playground": true,
+      "solution_code": "grid: [int; 4] = [1, 2, 3, 4];\n\ngrid[1] = 60;\nprint grid;\nprint grid.len();\n",
+      "starter_code": "grid: [int; 4] = [1, 2, 3, 4];\n\n# Set element 1 to 60, then print exactly:\n# [1, 60, 3, 4]\n# 4\n",
+      "title": "Fixed Arrays: [T; N]",
+      "type": "code"
+    },
+    {
+      "body_md": "Four checks on indexing guarantees and the fixed/growable split — the safety rules that make Gary containers hard to misuse.",
+      "id": "046",
+      "module": 5,
+      "module_title": "Collections",
+      "questions": [
+        {
+          "answer_index": 2,
+          "explanation": "List indexing is bounds-checked at runtime: out of range panics with the exact index and length. You get a clear error, never silent garbage.",
+          "options": [
+            "Prints garbage from memory",
+            "Prints 0 (lists zero-fill)",
+            "Clean runtime panic: `index 5 out of bounds for length 1`",
+            "Compile error — the compiler tracks list lengths"
+          ],
+          "prompt": "`nums = [1]; print nums[5];` — what happens?"
+        },
+        {
+          "answer_index": 1,
+          "explanation": "`[T]` is the growable list (push/pop allowed). `[T; N]` has its length in the type — `push` on it is a compile error.",
+          "options": [
+            "`grid: [int; 4] = [1, 2, 3, 4];`",
+            "`nums: [int] = [1, 2, 3];`",
+            "Both — every Gary container grows",
+            "Neither — push is not a Gary method"
+          ],
+          "prompt": "Which declaration can `push` a new element?"
+        },
+        {
+          "answer_index": 1,
+          "explanation": "No elements means nothing to infer `T` from. Annotate: `items: [int] = [];` — the same rule applies to empty maps.",
+          "options": [
+            "Empty lists are not allowed at all",
+            "The compiler cannot infer the element type from an empty literal",
+            "Lists must be created with push",
+            "It needs a semicolon after the bracket"
+          ],
+          "prompt": "Why does `items = [];` fail to compile?"
+        },
+        {
+          "answer_index": 2,
+          "explanation": "Because the length lives in the type, a wrong-sized literal is rejected at compile time — one more guarantee fixed arrays give you over growable lists.",
+          "options": [
+            "It compiles; slot 3 defaults to 0",
+            "It compiles with a warning",
+            "Compile error — the literal count must match the declared length",
+            "Runtime panic when reading slot 3"
+          ],
+          "prompt": "`grid: [int; 4] = [1, 2, 3];` (three literals for a four-slot array) — what happens?"
+        }
+      ],
+      "title": "Bounds Checks & Fixed vs Growable",
+      "type": "quiz"
+    },
+    {
+      "body_md": "## Key → Value\nA map literal is `{\"Ada\": 36}` — string (or int) keys mapping to values:\n\n```\nages = {\"Ada\": 36};\nages[\"Lin\"] = 28;         # insert (or overwrite) by key\nprint ages;               # {\"Ada\": 36, \"Lin\": 28} — maps print themselves\nprint ages.has(\"Ada\");    # true\nages.remove(\"Ada\");       # delete by key\nprint ages;               # {\"Lin\": 28}\n```\n\nInsertion order is preserved when printing. `has` is the safe existence check; reading a **missing** key with `ages[key]` panics — use `.get` with a fallback (next lesson).\n\nThis exercise needs the real compiler (the browser sandbox doesn't cover maps) — run it with `gary run --deny all maps.gary`.\n\n### Your task\nKeep the starter's `ages = {\"Ada\": 36};` and produce exactly:\n\n```\n{\"Ada\": 36, \"Lin\": 28}\ntrue\n{\"Lin\": 28}\n```\n\nThat is: insert Lin at 28, print the map, print `has(\"Ada\")`, remove Ada, print again.",
+      "expected_stdout": "{\"Ada\": 36, \"Lin\": 28}\ntrue\n{\"Lin\": 28}",
+      "flags": [
+        "--deny",
+        "all"
+      ],
+      "hints": [
+        "Insert by assignment: `ages[\"Lin\"] = 28;`",
+        "Existence: `print ages.has(\"Ada\");`",
+        "Delete: `ages.remove(\"Ada\");` — then the final print shows only Lin."
+      ],
+      "id": "047",
+      "module": 5,
+      "module_title": "Collections",
+      "solution_code": "ages = {\"Ada\": 36};\n\nages[\"Lin\"] = 28;\nprint ages;\nprint ages.has(\"Ada\");\nages.remove(\"Ada\");\nprint ages;\n",
+      "starter_code": "ages = {\"Ada\": 36};\n\n# 1. Insert \"Lin\" at 28 and print the map\n# 2. Print whether \"Ada\" is present\n# 3. Remove \"Ada\" and print the map again\n",
+      "title": "Maps: Insert, Check, Remove",
+      "type": "code"
+    },
+    {
+      "body_md": "## Reading a Map Whole\n- **`.keys()`** — every key as a `[str]` list\n- **`.values()`** — every value as a list\n- **`.get(key)`** — the safe read: returns the value or a recoverable error for a missing key\n\n```\nstock = {\"arrow\": 12, \"bow\": 2};\nprint stock.keys();      # [\"arrow\", \"bow\"]\nprint stock.values();    # [12, 2]\n\ntotal = 0;\nfor k in stock.keys():\n    total = total + (stock.get(k) ?? 0);\nend:\nprint total;             # 14\n```\n\nNote the parentheses in the loop: `??` binds looser than `+`, so `total + stock.get(k) ?? 0` is a compile error — write `total + (stock.get(k) ?? 0)`.\n\nThis exercise needs the real compiler — run it with `gary run --deny all stock.gary`.\n\n### Your task\nWith the starter's `stock`, print its keys, its values, then the item total (14) computed with a for-in loop over `.keys()`:\n\n```\n[\"arrow\", \"bow\"]\n[12, 2]\n14\n```",
+      "expected_stdout": "[\"arrow\", \"bow\"]\n[12, 2]\n14",
+      "flags": [
+        "--deny",
+        "all"
+      ],
+      "hints": [
+        "`print stock.keys();` and `print stock.values();` are one-liners.",
+        "Loop the keys, read each value safely: `total = total + (stock.get(k) ?? 0);`",
+        "The parentheses around the `??` expression are required when it feeds `+`."
+      ],
+      "id": "048",
+      "module": 5,
+      "module_title": "Collections",
+      "solution_code": "stock = {\"arrow\": 12, \"bow\": 2};\n\nprint stock.keys();\nprint stock.values();\n\ntotal = 0;\nfor k in stock.keys():\n    total = total + (stock.get(k) ?? 0);\nend:\nprint total;\n",
+      "starter_code": "stock = {\"arrow\": 12, \"bow\": 2};\n\n# Print exactly:\n# [\"arrow\", \"bow\"]   <- .keys()\n# [12, 2]            <- .values()\n# 14                 <- total items, summed in a for-in loop over the keys\n",
+      "title": "Maps: keys, values & get",
+      "type": "code"
+    },
+    {
+      "body_md": "## Put It All Together\nA game inventory is a map from item name to count. Real workflows mix **everything** from this module: insert new items, update counts from the old value, check existence, delete, and read the whole map:\n\n```\ninventory = {\"sword\": 3, \"potion\": 5};\ninventory[\"shield\"] = 1;                      # pick up a new item\ninventory[\"potion\"] = inventory[\"potion\"] + 3; # read-modify-write a count\nprint inventory;\nprint inventory.has(\"elixir\");\ninventory.remove(\"sword\");                    # sold!\nprint inventory;\n```\n\n`inventory[\"potion\"] = inventory[\"potion\"] + 3;` looks circular but isn't: the right side READS the current count (5), adds 3, and the assignment STORES 8. Reading an existing key with `[...]` is safe — it only panics for missing keys.\n\nThis exercise needs the real compiler — run it with `gary run --deny all inventory.gary`.\n\n### Your task\nStarting from the starter's `inventory`: add a `\"shield\"` at 1, add 3 to the potion count, print the map, print whether `\"elixir\"` is present, remove the sword, and print the final map:\n\n```\n{\"sword\": 3, \"potion\": 8, \"shield\": 1}\nfalse\n{\"potion\": 8, \"shield\": 1}\n```",
+      "expected_stdout": "{\"sword\": 3, \"potion\": 8, \"shield\": 1}\nfalse\n{\"potion\": 8, \"shield\": 1}",
+      "flags": [
+        "--deny",
+        "all"
+      ],
+      "hints": [
+        "New item: `inventory[\"shield\"] = 1;`",
+        "Count update: `inventory[\"potion\"] = inventory[\"potion\"] + 3;` — read-modify-write.",
+        "Finish with `print inventory.has(\"elixir\");`, `inventory.remove(\"sword\");`, then one last print."
+      ],
+      "id": "049",
+      "module": 5,
+      "module_title": "Collections",
+      "solution_code": "inventory = {\"sword\": 3, \"potion\": 5};\n\ninventory[\"shield\"] = 1;\ninventory[\"potion\"] = inventory[\"potion\"] + 3;\nprint inventory;\nprint inventory.has(\"elixir\");\ninventory.remove(\"sword\");\nprint inventory;\n",
+      "starter_code": "inventory = {\"sword\": 3, \"potion\": 5};\n\n# 1. Add \"shield\" with count 1\n# 2. Add 3 to the potion count (read the old value, add, store)\n# 3. Print the map\n# 4. Print whether \"elixir\" is present\n# 5. Remove the sword and print the map one last time\n",
+      "title": "Mini-Project: Inventory System",
+      "type": "code"
+    },
+    {
+      "body_md": "Six checks over Module 5: choosing containers, indexing guarantees, maps, and the read-modify-write pattern.",
+      "id": "050",
+      "module": 5,
+      "module_title": "Collections",
+      "questions": [
+        {
+          "answer_index": 1,
+          "explanation": "When the length is part of the problem, `[T; N]` locks it in: wrong-sized literals and `push` are compile errors, so the invariant is compiler-enforced.",
+          "options": [
+            "A growable list `[int]`",
+            "A fixed array `[int; 64]` — the size is a fact, let the compiler enforce it",
+            "A map `{str: int}`",
+            "Sixty-four separate variables"
+          ],
+          "prompt": "Which container should hold a chess board that is always 8 × 8 squares?"
+        },
+        {
+          "answer_index": 2,
+          "explanation": "`pop` removes the last element and hands it back, so printing the call shows `9` (and `nums` becomes `[7, 8]`).",
+          "options": [
+            "Prints [7, 8]",
+            "Prints 7",
+            "Prints 9 — pop removes and RETURNS the last element",
+            "Panics — pop prints nothing"
+          ],
+          "prompt": "What does `print nums.pop();` do when `nums = [7, 8, 9]`?"
+        },
+        {
+          "answer_index": 1,
+          "explanation": "Bare `ages[name]` panics when the key is missing. `.get` is fallible and MUST be handled — `??` supplies the fallback in one line.",
+          "options": [
+            "`ages[name]` — indexing never fails",
+            "`ages.get(name) ?? 0` — fallible read with a fallback",
+            "`ages.has(name) + 0`",
+            "`ages.remove(name)`"
+          ],
+          "prompt": "The safe way to read a possibly-missing map key is…"
+        },
+        {
+          "answer_index": 1,
+          "explanation": "Without them the parser reads `total + stock.get(k)` first — `+` can't take a fallible operand. Parenthesize the `??` expression whenever it feeds arithmetic.",
+          "options": [
+            "Parentheses are optional style here",
+            "`+` requires its operands to be non-fallible, and `??` binds looser than `+`",
+            "`??` has higher precedence than `+`",
+            "The compiler demands parentheses around all map reads"
+          ],
+          "prompt": "Why the parentheses in `total = total + (stock.get(k) ?? 0);`?"
+        },
+        {
+          "answer_index": 1,
+          "explanation": "The right side evaluates first (5 + 3 = 8), then the assignment stores 8 under the key. Reading an EXISTING key with `[...]` is perfectly safe.",
+          "options": [
+            "An infinite loop",
+            "A read-modify-write: read the current count, add 3, store it back",
+            "A compile error — you cannot index a map twice in one statement",
+            "Only valid with `imut` maps"
+          ],
+          "prompt": "`inventory[\"potion\"] = inventory[\"potion\"] + 3;` is…"
+        },
+        {
+          "answer_index": 1,
+          "explanation": "`remove` deletes the entry; `has` then reports `false`. `has` is always safe to call on any key.",
+          "options": [
+            "true",
+            "false",
+            "the removed value",
+            "a compile error — Ada is gone"
+          ],
+          "prompt": "After `ages.remove(\"Ada\");`, what does `ages.has(\"Ada\")` return?"
+        }
+      ],
+      "title": "Module 5 Review",
+      "type": "quiz"
     }
   ],
   "modules": [
@@ -703,6 +1386,14 @@
     {
       "id": 3,
       "title": "Control Flow"
+    },
+    {
+      "id": 4,
+      "title": "Functions"
+    },
+    {
+      "id": 5,
+      "title": "Collections"
     }
   ]
 }

@@ -69,9 +69,13 @@ for (const src of ['fail "boom";', 'import math;']) {
 }
 
 // ---- curriculum checks (lib/learn/lessons.json, synced from gary-learn) ----
-// Every lesson marked `playground: true` must run its STARTER error-free and
-// its SOLUTION to exactly the lesson's expected_stdout in the browser
+// Every lesson marked `playground: true` must PARSE its STARTER cleanly and
+// run its SOLUTION to exactly the lesson's expected_stdout in the browser
 // sandbox — that is the promise the /learn page makes to visitors.
+// Starters may contain intentional RUNTIME errors: several Module 4 starters
+// call a function the learner is about to write ("undefined function 'triple'"
+// is the exercise's starting state, identical to the real compiler's behavior).
+// Syntax errors in a starter are always a bug.
 interface LearnLesson {
   id: string;
   type: string;
@@ -94,7 +98,10 @@ for (const lesson of lessons) {
   const label = `lesson ${lesson.id}`;
 
   const starterErrs = runGaryDemo(lesson.starter_code ?? "")
-    .filter((l) => l.type === "err");
+    .filter((l) => l.type === "err")
+    // "write the function above" starters intentionally call a not-yet-defined
+    // fx — that single runtime error is allowed; anything else is a bug.
+    .filter((l) => !/undefined function/i.test(l.text));
   if (starterErrs.length) {
     failures++;
     console.log(
