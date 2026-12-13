@@ -2,6 +2,7 @@
 // Run via `npm test` (Node >= 22.6 strips types; imports need .ts extensions).
 import { readFileSync } from "node:fs";
 import { runGaryDemo } from "../lib/gary/demo.ts";
+import { collectFeatures } from "../lib/gary/strict.ts";
 import { EXAMPLES, STRUCT_EXAMPLE } from "../lib/gary/examples.ts";
 
 const all = [...EXAMPLES, STRUCT_EXAMPLE];
@@ -99,9 +100,10 @@ for (const lesson of lessons) {
 
   const starterErrs = runGaryDemo(lesson.starter_code ?? "")
     .filter((l) => l.type === "err")
-    // "write the function above" starters intentionally call a not-yet-defined
-    // fx — that single runtime error is allowed; anything else is a bug.
-    .filter((l) => !/undefined function/i.test(l.text));
+    // "write it above" starters intentionally reference a not-yet-declared fx
+    // or enum (undefined function/variable) — that runtime error is the
+    // exercise's starting state; anything else is a bug.
+    .filter((l) => !/undefined (function|variable)/i.test(l.text));
   if (starterErrs.length) {
     failures++;
     console.log(
@@ -132,4 +134,24 @@ for (const lesson of lessons) {
 }
 
 console.log(failures === 0 ? "\nALL TESTS PASSED" : `\n${failures} FAILURES`);
+// ---- requires enforcement: solutions must use the declared constructs ----
+// ("do it their way"): every playground lesson with a `requires` list must
+// have those constructs present in its official solution, so the declared
+// teaching focus is honest and the browser runner can enforce it on learners.
+const reqLessons = (doc.lessons as (LearnLesson & { requires?: string[] })[]).filter(
+  (l) => l.playground && Array.isArray(l.requires) && l.requires.length > 0
+);
+console.log(`=== requires checks: ${reqLessons.length} lessons ===`);
+for (const lesson of reqLessons) {
+  const src = lesson.solution_code ?? "";
+  const feats = collectFeatures(src);
+  const missing = (lesson.requires ?? []).filter((r) => !feats.has(r));
+  if (missing.length) {
+    failures++;
+    console.log(`REQUIRES FAIL [lesson ${lesson.id}]: solution missing ${missing.join(", ")}`);
+  } else {
+    console.log(`OK requires: lesson ${lesson.id} (${lesson.requires?.join(", ")})`);
+  }
+}
+
 process.exit(failures === 0 ? 0 : 1);

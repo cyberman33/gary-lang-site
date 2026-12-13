@@ -37,8 +37,13 @@ export type Ast =
   | { e: "fstr"; parts: (string | Ast)[]; line: number }
   | { e: "var"; name: string; line: number }
   | { e: "list"; items: Ast[]; line: number }
+  | { e: "maplit"; keys: Ast[]; vals: Ast[]; line: number }
   | { e: "bin"; op: string; l: Ast; r: Ast; line: number }
+  | { e: "nullish"; l: Ast; r: Ast; line: number }
   | { e: "un"; op: "-" | "not"; x: Ast; line: number }
+  | { e: "tryexpr"; x: Ast; line: number }
+  | { e: "trypost"; x: Ast; line: number }
+  | { e: "spawn"; name: string; args: Arg[]; line: number }
   | { e: "call"; name: string; args: Arg[]; line: number }
   | { e: "method"; obj: Ast; name: string; args: Arg[]; line: number }
   | { e: "field"; obj: Ast; name: string; line: number }
@@ -46,11 +51,14 @@ export type Ast =
 
 export interface Arg { name?: string; expr: Ast }
 
+export interface MatchArm { en: string; variant: string; bindings: string[]; body: Stmt[] }
+export interface EnumVariant { name: string; arity: number }
+
 export interface Stmt {
   s: string;
   line: number;
-  expr?: Ast;            // print / expr stmt / ret / assign rhs
-  name?: string;         // let / fx / struct / for
+  expr?: Ast;            // print / expr stmt / ret / assign / fail rhs
+  name?: string;         // let / fx / struct / for / import / enum
   isImut?: boolean;
   isRemut?: boolean;
   annot?: GaryType;
@@ -61,21 +69,25 @@ export interface Stmt {
   iter?: Ast;            // for
   rangeEnd?: Ast | null;
   inclusive?: boolean;
-  body?: Stmt[];         // while / arena / fx
+  body?: Stmt[];         // while / arena / fx / try / match-else
   params?: Param[];
   retType?: GaryType | null;
   fallible?: boolean;
   fields?: Field[];
   methods?: FuncDef[];
   isValue?: boolean;
+  variants?: EnumVariant[];       // enum
+  arms?: MatchArm[];              // match
+  tryBody?: Stmt[];               // trycatch
+  errVar?: string;                // trycatch
+  catchBody?: Stmt[] | null;      // trycatch
+  item?: string;                  // fromimport
 }
 
 const CMP_OPS = new Set(["==", "!=", "<", "<=", ">", ">="]);
 
 // keywords that exist in real Gary but are outside the browser demo's subset
-const UNSUPPORTED_KW = new Set([
-  "fail", "err", "panic", "try", "match", "import", "from", "pub", "deny", "with",
-]);
+const UNSUPPORTED_KW = new Set(["pub", "deny", "with", "extern"]);
 // keywords that may legitimately start an expression statement
 const EXPR_START_KW = new Set(["true", "false", "not", "self"]);
 
@@ -192,6 +204,58 @@ class Parser {
           const body = this.parseBlock(new Set(["end"]));
           this.expectEndColon();
           return { s: "arena", body, line };
+        }
+        case "enum": return this.parseEnum();
+        case "match": return this.parseMatch();
+        case "import": {
+          this.pos++;
+          const name = this.expectId("a module name");
+          this.expectPunc(";");
+          return { s: "import", name, line };
+        }
+        case "from": {
+          this.pos++;
+          const name = this.expectId("a module name");
+          this.expectKw("import");
+          const item = this.expectId("a symbol to import");
+          this.expectPunc(";");
+          return { s: "fromimport", name, item, line };
+        }
+        case "fail": case "err": {
+          this.pos++;
+          if (this.isPunc(";")) this.err("fail needs a message — try: fail \"reason\";");
+          const expr = this.parseExpr();
+          this.expectPunc(";");
+          return { s: "fail", expr, line };
+        }
+        case "panic": {
+          this.pos++;
+          if (this.isPunc(";")) this.err("panic needs a message — try: panic \"reason\";");
+          const expr = this.parseExpr();
+          this.expectPunc(";");
+          return { s: "panic", expr, line };
+        }
+        case "try": {
+          // `try:` opens a try/catch block; bare `try expr` falls through to
+          // the expression path (handled in parsePrimary).
+          if (this.isPunc(":", 1)) {
+            this.pos++;
+            this.expectPunc(":");
+            const tryBody = this.parseBlock(new Set(["catch", "end"]));
+            let errVar = "e";
+            let catchBody: Stmt[] = [];
+            if (this.isKw("catch")) {
+              this.pos++;
+              if (!this.isPunc(":")) errVar = this.expectId("an error variable");
+              this.expectPunc(":");
+              catchBody = this.parseBlock(new Set(["end"]));
+            } else {
+              this.err("try: needs a matching 'catch e:' arm in this demo");
+            }
+            this.expectEndColon();
+            return { s: "trycatch", errVar, tryBody, catchBody, line };
+          }
+          break;
         }
         case "imut": case "remut": {
           this.pos++;
@@ -403,6 +467,76 @@ class Parser {
     return { s: "struct", name, fields, methods, line };
   }
 
+  parseMatch(): Stmt {
+    const line = this.curLine();
+    this.pos++; // match
+    const scrutinee = this.parseExpr();
+    this.expectPunc(":");
+    const arms: MatchArm[] = [];
+    let elseBody: Stmt[] | null = null;
+    for (;;) {
+      if (this.isKw("case")) {
+        this.pos++;
+        const en = this.expectId("an enum name");
+        this.expectPunc(".");
+        const variant = this.expectId("a variant name");
+        const bindings: string[] = [];
+        if (this.eatPunc("(")) {
+          if (!this.isPunc(")")) {
+            for (;;) {
+              bindings.push(this.expectId("a binding name (or _)"));
+              if (this.eatPunc(",")) continue;
+              break;
+            }
+          }
+          this.expectPunc(")");
+        }
+        this.expectPunc(":");
+        const body = this.parseBlock(new Set(["case", "else", "end"]));
+        arms.push({ en, variant, bindings, body });
+        continue;
+      }
+      if (this.isKw("else")) {
+        this.pos++;
+        this.expectPunc(":");
+        elseBody = this.parseBlock(new Set(["end"]));
+        break;
+      }
+      break;
+    }
+    this.expectEndColon();
+    return { s: "match", expr: scrutinee, arms, elseBody, line };
+  }
+
+  parseEnum(): Stmt {
+    const line = this.curLine();
+    this.pos++; // enum
+    const name = this.expectId("an enum name");
+    this.expectPunc(":");
+    const variants: EnumVariant[] = [];
+    for (;;) {
+      const t = this.peek();
+      if (!t) this.err(`missing 'end:' for enum '${name}'`);
+      if (t.k === "kw" && t.v === "end") break;
+      const vname = this.expectId("a variant name");
+      let arity = 0;
+      if (this.eatPunc("(")) {
+        for (;;) {
+          if (this.atEnd()) this.err("expected ')' after variant payload types");
+          this.parseType();
+          arity++;
+          if (this.eatPunc(",")) continue;
+          break;
+        }
+        this.expectPunc(")");
+      }
+      this.expectPunc(";");
+      variants.push({ name: vname, arity });
+    }
+    this.expectEndColon();
+    return { s: "enum", name, variants, line };
+  }
+
   // ---------- types ----------
 
   parseType(): GaryType {
@@ -415,6 +549,13 @@ class Parser {
         const elem = this.parseType();
         this.expectPunc("]");
         return { kind: "list", elem };
+      }
+      // generic named type: Task[int] etc. (used by spawn task handles)
+      if (this.isPunc("[")) {
+        this.pos++;
+        const inner = this.parseType();
+        this.expectPunc("]");
+        return { kind: "simple", name: `${t.v}[${inner.name ?? inner.kind}]` };
       }
       return { kind: "simple", name: t.v };
     }
@@ -436,7 +577,20 @@ class Parser {
 
   // ---------- expressions ----------
 
-  parseExpr(): Ast { return this.parseOr(); }
+  parseExpr(): Ast { return this.parseNullish(); }
+
+  // `??` binds loosest (evaluate-or-fallback), so `a + b ?? c` parses as
+  // `(a + b) ?? c` — and a bare fallible call needs parentheses around `??`
+  // when feeding arithmetic, matching the real compiler.
+  parseNullish(): Ast {
+    let l = this.parseOr();
+    while (this.isOp("??")) {
+      const line = this.next().line;
+      const r = this.parseOr();
+      l = { e: "nullish", l, r, line };
+    }
+    return l;
+  }
 
   parseOr(): Ast {
     let l = this.parseAnd();
@@ -459,12 +613,52 @@ class Parser {
   }
 
   parseCmp(): Ast {
-    const l = this.parseAdd();
+    const l = this.parseBitOr();
     const t = this.peek();
     if (t && t.k === "op" && CMP_OPS.has(t.v)) {
       this.pos++;
-      const r = this.parseAdd();
+      const r = this.parseBitOr();
       return { e: "bin", op: t.v, l, r, line: l.line };
+    }
+    return l;
+  }
+
+  parseBitOr(): Ast {
+    let l = this.parseBitXor();
+    while (this.isOp("|")) {
+      const op = this.next().v;
+      const r = this.parseBitXor();
+      l = { e: "bin", op, l, r, line: l.line };
+    }
+    return l;
+  }
+
+  parseBitXor(): Ast {
+    let l = this.parseBitAnd();
+    while (this.isOp("^")) {
+      const op = this.next().v;
+      const r = this.parseBitAnd();
+      l = { e: "bin", op, l, r, line: l.line };
+    }
+    return l;
+  }
+
+  parseBitAnd(): Ast {
+    let l = this.parseShift();
+    while (this.isOp("&")) {
+      const op = this.next().v;
+      const r = this.parseShift();
+      l = { e: "bin", op, l, r, line: l.line };
+    }
+    return l;
+  }
+
+  parseShift(): Ast {
+    let l = this.parseAdd();
+    while (this.isOp("<<") || this.isOp(">>")) {
+      const op = this.next().v;
+      const r = this.parseAdd();
+      l = { e: "bin", op, l, r, line: l.line };
     }
     return l;
   }
@@ -516,6 +710,12 @@ class Parser {
         e = { e: "index", obj: e, idx, line: e.line };
         continue;
       }
+      // error propagation: `expr?`
+      if (this.isPunc("?")) {
+        this.pos++;
+        e = { e: "trypost", x: e, line: e.line };
+        continue;
+      }
       break;
     }
     return e;
@@ -563,6 +763,34 @@ class Parser {
     if (t.k === "kw" && t.v === "self") {
       this.pos++;
       return { e: "var", name: "self", line };
+    }
+    if (t.k === "kw" && t.v === "try") {
+      this.pos++;
+      return { e: "tryexpr", x: this.parseExpr(), line };
+    }
+    if (t.k === "kw" && t.v === "spawn") {
+      this.pos++;
+      const name = this.expectId("a function name");
+      // parseArgs consumes the '(' itself — do NOT expectPunc it here
+      const args = this.parseArgs();
+      return { e: "spawn", name, args, line };
+    }
+    if (t.k === "punc" && t.v === "{") {
+      // map literal: { "key": value, ... } or {}
+      this.pos++;
+      const keys: Ast[] = [];
+      const vals: Ast[] = [];
+      if (!this.isPunc("}")) {
+        for (;;) {
+          keys.push(this.parseExpr());
+          this.expectPunc(":");
+          vals.push(this.parseExpr());
+          if (this.eatPunc(",")) continue;
+          break;
+        }
+      }
+      this.expectPunc("}");
+      return { e: "maplit", keys, vals, line };
     }
     if (t.k === "id") {
       this.pos++;

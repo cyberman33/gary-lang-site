@@ -3,8 +3,27 @@
 import { useEffect, useMemo, useState } from "react";
 import { runGaryDemo, type DemoLine } from "@/lib/gary/demo";
 import { highlightGary } from "@/lib/gary/highlight";
+import { collectFeatures } from "@/lib/gary/strict";
 import { Markdown } from "@/lib/learn/markdown";
 import type { Lesson, LessonsDoc } from "@/lib/learn/types";
+
+const REQ_LABELS: Record<string, string> = {
+  "op:&": "the & (AND) operator", "op:|": "the | (OR) operator",
+  "op:^": "the ^ (XOR) operator", "op:<<": "a << shift", "op:>>": "a >> shift",
+  "nullish": "the ?? fallback", "maplit": "a map literal",
+  "method:get": ".get()", "method:has": ".has()", "method:remove": ".remove()",
+  "method:keys": ".keys()", "method:values": ".values()", "method:slice": ".slice()",
+  "enumdecl": "an enum declaration", "match": "a match block",
+  "fail": "a fail statement", "trycatch": "a try:/catch block",
+  "tryexpr": "a try-expression", "trypost": "? error propagation",
+  "fxmain": "an fx main(): entry point", "import": "an import statement",
+  "spawn": "spawn", "f32x4": "f32x4", "assert": "assert()",
+};
+
+function missingRequiresIn(requires: string[], code: string): string[] {
+  const feats = collectFeatures(code);
+  return requires.filter((r) => !feats.has(r));
+}
 
 const PROGRESS_KEY = "gary_site_learn_v1";
 
@@ -105,10 +124,18 @@ function LessonRunner({
     .map((l) => l.text)
     .join("\n");
   const hasErr = (out ?? []).some((l) => l.type === "err");
+  // "Do it their way": output must match exactly AND the declared required
+  // constructs must actually appear in the learner's code, so hardcoding
+  // the expected output without practicing the lesson fails.
+  const missingRequires =
+    out !== null && !hasErr
+      ? missingRequiresIn(lesson.requires ?? [], code)
+      : [];
   const matches =
     out !== null &&
     !hasErr &&
-    stdout.trim() === (lesson.expected_stdout ?? "").trim();
+    stdout.trim() === (lesson.expected_stdout ?? "").trim() &&
+    missingRequires.length === 0;
 
   useEffect(() => {
     if (matches) onPass(lesson.id);
@@ -178,6 +205,15 @@ function LessonRunner({
         >
           {matches ? (
             "Output matches the expected result — lesson marked complete!"
+          ) : missingRequires.length > 0 && !hasErr ? (
+            <>
+              Your output matches, but this lesson asks you to practice specific
+              constructs — use{" "}
+              {missingRequires.map((r) => REQ_LABELS[r] ?? r).join(", ")} in your code:
+              <pre className="mt-1 whitespace-pre-wrap font-mono text-[13px] text-paper/90">
+                {lesson.expected_stdout}
+              </pre>
+            </>
           ) : (
             <>
               Your output must match exactly:

@@ -5,6 +5,9 @@
 //   - fx functions with typed params, defaults, named args, recursion
 //   - structs with fields, defaults, methods and explicit `self`
 //   - f-strings, if/elif/else, while, for (ranges, range(), for-in), arena blocks
+//   - maps, enums with exhaustive match, two-tier errors (fail/??/try-catch),
+//     fx main() app mode, imports (math/rand/fs/sys), spawn (sequential),
+//     f32x4, bitwise operators, str.slice, assert
 
 import { GaryLexError } from "./lexer.ts";
 import { parseProgram, parseExprOnly, Ast, Stmt, Param, Field, FuncDef, GaryType, Arg } from "./parser.ts";
@@ -25,12 +28,24 @@ class ContinueSignal {}
 const BREAK = new BreakSignal();
 const CONT = new ContinueSignal();
 
+// Recoverable error (fail / fallible call): caught by `??` and try/catch.
+export class FailSignal { constructor(public msg: string) {} }
+// Unrecoverable (panic / assert / bounds): not catchable in the sandbox.
+export class PanicSignal { constructor(public msg: string) {} }
+// sys.exit(code)
+export class ExitSignal { constructor(public code: number) {} }
+
 export type GaryValue =
   | { t: "int"; v: number }
   | { t: "float"; v: number }
   | { t: "str"; v: string }
   | { t: "bool"; v: boolean }
   | { t: "list"; v: GaryValue[]; elem: GaryType | null }
+  | { t: "map"; v: Map<string, GaryValue> }
+  | { t: "enumv"; en: string; vname: string; vals: GaryValue[] }
+  | { t: "task"; v: GaryValue }
+  | { t: "f32x4"; v: number[] }
+  | { t: "module"; name: string }
   | { t: "range"; from: number; to: number }
   | { t: "struct"; name: string; fields: Map<string, GaryValue>; def: StructDefRT }
   | { t: "void" };
@@ -41,6 +56,11 @@ interface StructDefRT {
   methods: Map<string, FuncDef>;
   imutFields: Set<string>;
   fieldOrder: string[];
+}
+
+interface EnumDefRT {
+  name: string;
+  variants: { name: string; arity: number }[];
 }
 
 interface Binding { v: GaryValue; imut: boolean }
@@ -76,12 +96,49 @@ export class Interp {
   private depth = 0;
   private funcs = new Map<string, FuncDef>();
   private structs = new Map<string, StructDefRT>();
+  private enums = new Map<string, EnumDefRT>();
   private globals = new Env(null);
+  private fsFiles = new Map<string, string>();
+  private randState = 0x2f6a2b1;
+  private builtins = new Map<string, { mod: string; name: string }>();
+  exitCode: number | null = null;
+
+  private randNext(): number {
+    // 32-bit LCG — deterministic per seed, sandbox-grade randomness
+    this.randState = (Math.imul(this.randState, 1664525) + 1013904223) >>> 0;
+    return this.randState;
+  }
+
+  private mapKey(v: GaryValue, line: number): string {
+    if (v.t === "str") return `s:${v.v}`;
+    if (v.t === "int") return `i:${v.v}`;
+    if (v.t === "bool") return `b:${v.v}`;
+    throw new GaryError("runtime", `map keys must be str or int, got ${typeName(v)}`, line);
+  }
 
   run(stmts: Stmt[]): void {
     try {
+      // fx main() app mode: declarations only at top level, then main runs.
+      const mains = stmts.filter((s) => s.s === "fx" && s.name === "main");
+      if (mains.length > 0) {
+        const execs = stmts.filter(
+          (s) => s.s !== "fx" && s.s !== "struct" && s.s !== "enum" && s.s !== "import" && s.s !== "fromimport"
+        );
+        if (execs.length > 0) {
+          throw new GaryError(
+            "demo",
+            "Cannot mix top-level script statements with 'fx main():'. Use one or the other (mirrors the real compiler).",
+            execs[0].line
+          );
+        }
+        this.execStmts(stmts, this.globals); // registers fns/structs/enums/imports
+        const main = this.funcs.get("main")!;
+        this.callFunc(main, [], this.globals, null);
+        return;
+      }
       this.execStmts(stmts, this.globals);
     } catch (e) {
+      if (e instanceof ExitSignal) { this.exitCode = e.code; return; }
       if (e === BREAK || e === CONT) throw new GaryError("runtime", "stop/break outside of a loop");
       if (e instanceof RetSignal) throw new GaryError("runtime", "ret outside of an fx function");
       throw e;
@@ -158,6 +215,75 @@ export class Interp {
       case "break": throw BREAK;
       case "continue": throw CONT;
       case "ret": throw new RetSignal(st.expr ? this.eval(st.expr, env) : VOID);
+      case "fail": case "err": {
+        const mv = this.eval(st.expr!, env);
+        if (mv.t !== "str") throw new GaryError("runtime", "fail needs a str message", st.line);
+        throw new FailSignal(mv.v);
+      }
+      case "panic": {
+        const mv = this.eval(st.expr!, env);
+        if (mv.t !== "str") throw new GaryError("runtime", "panic needs a str message", st.line);
+        throw new PanicSignal(`Runtime panic: ${mv.v}`);
+      }
+      case "trycatch": {
+        try {
+          this.execStmts(st.tryBody ?? [], new Env(env));
+        } catch (e) {
+          if (e instanceof FailSignal) {
+            const cenv = new Env(env);
+            cenv.declare(st.errVar ?? "e", { v: { t: "str", v: e.msg }, imut: true });
+            this.execStmts(st.catchBody ?? [], cenv);
+          } else {
+            throw e;
+          }
+        }
+        break;
+      }
+      case "match": {
+        const v = this.eval(st.expr!, env);
+        if (v.t !== "enumv") {
+          throw new GaryError("runtime", `match needs an enum value, got ${typeName(v)}`, st.line);
+        }
+        const arms = st.arms ?? [];
+        for (const arm of arms) {
+          if (arm.en === v.en && arm.variant === v.vname) {
+            const armEnv = new Env(env);
+            arm.bindings.forEach((b, bi) => {
+              if (b !== "_") armEnv.declare(b, { v: this.copy(v.vals[bi] ?? VOID), imut: false });
+            });
+            this.execStmts(arm.body, armEnv);
+            return;
+          }
+        }
+        if (st.elseBody) { this.execStmts(st.elseBody, new Env(env)); return; }
+        throw new GaryError("runtime", `non-exhaustive match: no arm for ${v.en}.${v.vname}`, st.line);
+      }
+      case "enum": {
+        const variants = (st.variants ?? []).map((v) => ({ name: v.name, arity: v.arity }));
+        this.enums.set(st.name!, { name: st.name!, variants });
+        break;
+      }
+      case "import": {
+        const name = st.name!;
+        if (!["math", "rand", "fs", "sys", "thread"].includes(name)) {
+          throw new GaryError("demo", `import '${name}' is not available in this demo (user modules need the real compiler)`, st.line);
+        }
+        env.declare(name, { v: { t: "module", name }, imut: true });
+        break;
+      }
+      case "fromimport": {
+        const name = st.name!;
+        const item = st.item!;
+        if (!["math", "rand", "fs", "sys", "thread"].includes(name)) {
+          throw new GaryError("demo", `import '${name}' is not available in this demo (user modules need the real compiler)`, st.line);
+        }
+        if (name === "math" && item === "PI") {
+          env.declare(item, { v: { t: "float", v: Math.PI }, imut: true });
+        } else {
+          this.builtins.set(item, { mod: name, name: item });
+        }
+        break;
+      }
       case "fx":
         this.funcs.set(st.name!, {
           name: st.name!, params: st.params!, retType: st.retType ?? null,
@@ -244,6 +370,11 @@ export class Interp {
     }
     if (t.e === "index") {
       const obj = this.eval(t.obj, env);
+      if (obj.t === "map") {
+        const kv = this.eval(t.idx, env);
+        obj.v.set(this.mapKey(kv, t.line), val);
+        return;
+      }
       if (obj.t !== "list") {
         throw new GaryError("runtime", `cannot index into ${typeName(obj)}`, t.line);
       }
@@ -278,6 +409,36 @@ export class Interp {
       }
       case "list":
         return { t: "list", v: x.items.map((it) => this.copy(this.eval(it, env))), elem: null };
+      case "maplit": {
+        const m = new Map<string, GaryValue>();
+        x.keys.forEach((kAst, ki) => {
+          const kv = this.eval(kAst, env);
+          m.set(this.mapKey(kv, x.line), this.copy(this.eval(x.vals[ki], env)));
+        });
+        return { t: "map", v: m };
+      }
+      case "tryexpr": case "trypost": {
+        // Same runtime behavior as plain evaluation in the sandbox: a fail
+        // propagates to the enclosing try/catch or `??`. These forms exist
+        // so lessons can require the real syntax ("do it their way").
+        return this.eval(x.x, env);
+      }
+      case "spawn": {
+        const fn = this.funcs.get(x.name);
+        if (!fn) throw new GaryError("runtime", `undefined function '${x.name}'`, x.line);
+        // Sequential spawn: the task completes immediately (the demo has no
+        // real threads, but deterministic single-core results are identical
+        // for the lessons that use spawn).
+        return { t: "task", v: this.callFunc(fn, x.args, env, null) };
+      }
+      case "nullish": {
+        try {
+          return this.eval(x.l, env);
+        } catch (e) {
+          if (e instanceof FailSignal) return this.eval(x.r, env);
+          throw e;
+        }
+      }
       case "bin": return this.evalBin(x, env);
       case "un": {
         const v = this.eval(x.x, env);
@@ -293,7 +454,36 @@ export class Interp {
       case "call": return this.evalCall(x, env);
       case "method": return this.evalMethod(x, env);
       case "field": {
+        // Payload-less enum variant reference: State.Idle
+        if (x.obj.e === "var" && this.enums.has(x.obj.name)) {
+          const edef = this.enums.get(x.obj.name)!;
+          const variant = edef.variants.find((v) => v.name === x.name);
+          if (!variant) {
+            throw new GaryError("runtime", `enum '${edef.name}' has no variant '${x.name}'`, x.line);
+          }
+          if (variant.arity > 0) {
+            throw new GaryError("runtime", `variant '${edef.name}.${x.name}' needs ${variant.arity} payload value(s)`, x.line);
+          }
+          return { t: "enumv", en: edef.name, vname: variant.name, vals: [] };
+        }
+        // Module constants: math.PI
+        if (x.obj.e === "var") {
+          const mb = env.find(x.obj.name);
+          if (mb && mb.v.t === "module") {
+            const mod = mb.v;
+            if (mod.name === "math" && x.name === "PI") return { t: "float", v: Math.PI };
+            throw new GaryError("runtime", `module '${mod.name}' has no constant '${x.name}'`, x.line);
+          }
+        }
         const obj = this.eval(x.obj, env);
+        if (obj.t === "f32x4") {
+          const lanes: Record<string, number> = { x: 0, y: 1, z: 2, w: 3 };
+          const li = lanes[x.name];
+          if (li === undefined) {
+            throw new GaryError("runtime", `f32x4 has no lane '${x.name}' (try x, y, z, w)`, x.line);
+          }
+          return { t: "float", v: obj.v[li] };
+        }
         if (obj.t !== "struct") {
           throw new GaryError("runtime", `cannot read field '${x.name}' on ${typeName(obj)}`, x.line);
         }
@@ -305,6 +495,15 @@ export class Interp {
       }
       case "index": {
         const obj = this.eval(x.obj, env);
+        if (obj.t === "map") {
+          const kv = this.eval(x.idx, env);
+          const key = this.mapKey(kv, x.line);
+          const hit = obj.v.get(key);
+          if (hit === undefined) {
+            throw new GaryError("runtime", `key not found in map`, x.line);
+          }
+          return hit;
+        }
         if (obj.t !== "list") {
           throw new GaryError("runtime", `cannot index into ${typeName(obj)}`, x.line);
         }
@@ -319,6 +518,16 @@ export class Interp {
 
   private evalBin(x: Ast & { e: "bin" }, env: Env): GaryValue {
     const op = x.op;
+    if (op === "??") {
+      // Evaluate-or-fallback: the left side may throw a FailSignal (a
+      // fallible call or map.get miss); the right side runs only then.
+      try {
+        return this.eval(x.l, env);
+      } catch (e) {
+        if (e instanceof FailSignal) return this.eval(x.r, env);
+        throw e;
+      }
+    }
     if (op === "and" || op === "&&") {
       const l = this.eval(x.l, env);
       this.needBool(l, "'and'", x.line);
@@ -339,6 +548,25 @@ export class Interp {
     const l = this.eval(x.l, env);
     const r = this.eval(x.r, env);
     const isNum = (v: GaryValue) => v.t === "int" || v.t === "float";
+
+    // f32x4 lane-wise arithmetic
+    if (l.t === "f32x4" && r.t === "f32x4" && (op === "+" || op === "-" || op === "*")) {
+      const lane = (a: number, b: number): number => (op === "+" ? a + b : op === "-" ? a - b : a * b);
+      return { t: "f32x4", v: [0, 1, 2, 3].map((i) => lane(l.v[i], r.v[i])) };
+    }
+
+    // bitwise (ints only, matching real Gary)
+    if (op === "&" || op === "|" || op === "^" || op === "<<" || op === ">>") {
+      const li = this.needInt(l, op, x.line);
+      const ri = this.needInt(r, op, x.line);
+      switch (op) {
+        case "&": return { t: "int", v: li & ri };
+        case "|": return { t: "int", v: li | ri };
+        case "^": return { t: "int", v: li ^ ri };
+        case "<<": return { t: "int", v: li << ri };
+        default: return { t: "int", v: li >> ri };
+      }
+    }
 
     switch (op) {
       case "+":
@@ -379,7 +607,13 @@ export class Interp {
         if (isNum(l) && isNum(r)) eq = l.v === r.v;
         else if (l.t === "str" && r.t === "str") eq = l.v === r.v;
         else if (l.t === "bool" && r.t === "bool") eq = l.v === r.v;
-        else {
+        else if (l.t === "enumv" && r.t === "enumv") {
+          eq = l.en === r.en && l.vname === r.vname &&
+            JSON.stringify(l.vals.map((x) => this.display(x, true))) ===
+            JSON.stringify(r.vals.map((x) => this.display(x, true)));
+        } else if (l.t === "map" && r.t === "map") {
+          eq = this.display(l, true) === this.display(r, true);
+        } else {
           throw new GaryError("runtime", `'${op}' is not supported between ${typeName(l)} and ${typeName(r)}`, x.line);
         }
         return { t: "bool", v: op === "==" ? eq : !eq };
@@ -409,6 +643,7 @@ export class Interp {
       const v = this.eval(x.args[0].expr, env);
       if (v.t === "str") return { t: "int", v: [...v.v].length };
       if (v.t === "list") return { t: "int", v: v.v.length };
+      if (v.t === "map") return { t: "int", v: v.v.size };
       throw new GaryError("runtime", `len() needs a str or a list, got ${typeName(v)}`, x.line);
     }
     if (name === "range") {
@@ -420,6 +655,42 @@ export class Interp {
       const b = this.needInt(this.eval(x.args[1].expr, env), "range()", x.line);
       return { t: "range", from: a, to: b };
     }
+
+    if (name === "f32x4") {
+      if (x.args.length === 1) {
+        const v = this.eval(x.args[0].expr, env);
+        if (v.t !== "int" && v.t !== "float") {
+          throw new GaryError("runtime", "f32x4 splat needs a number", x.line);
+        }
+        return { t: "f32x4", v: [v.v, v.v, v.v, v.v] };
+      }
+      if (x.args.length !== 4) throw new GaryError("runtime", "f32x4() takes 1 or 4 arguments", x.line);
+      const lanes = x.args.map((a) => {
+        const v = this.eval(a.expr, env);
+        if (v.t !== "int" && v.t !== "float") {
+          throw new GaryError("runtime", "f32x4() lanes need numbers", x.line);
+        }
+        return v.v;
+      });
+      return { t: "f32x4", v: lanes };
+    }
+    if (name === "assert") {
+      if (x.args.length < 1 || x.args.length > 2) {
+        throw new GaryError("runtime", "assert() takes a condition and an optional message", x.line);
+      }
+      const c = this.eval(x.args[0].expr, env);
+      this.needBool(c, "assert", x.line);
+      if (!c.v) {
+        const msg = x.args.length === 2
+          ? this.eval(x.args[1].expr, env)
+          : ({ t: "str", v: "assertion failed" } as GaryValue);
+        if (msg.t !== "str") throw new GaryError("runtime", "assert message must be a str", x.line);
+        throw new PanicSignal(`Runtime panic: ${msg.v}`);
+      }
+      return VOID;
+    }
+    const builtin = this.builtins.get(name);
+    if (builtin) return this.moduleMethod(builtin.mod, builtin.name, x.args, env, x.line);
 
     const def = this.structs.get(name);
     if (def) return this.construct(def, x.args, env, x.line);
@@ -553,8 +824,43 @@ export class Interp {
   // ---------- methods & built-ins on values ----------
 
   private evalMethod(x: Ast & { e: "method" }, env: Env): GaryValue {
-    const obj = this.eval(x.obj, env);
     const name = x.name;
+
+    // Enum payload constructor: Variant.Rect(4, 5) — the receiver is the
+    // enum's NAME (a bare identifier), never a value.
+    if (x.obj.e === "var" && this.enums.has(x.obj.name)) {
+      const edef = this.enums.get(x.obj.name)!;
+      const variant = edef.variants.find((v) => v.name === x.name);
+      if (!variant) {
+        throw new GaryError("runtime", `enum '${edef.name}' has no variant '${x.name}'`, x.line);
+      }
+      if (x.args.length !== variant.arity) {
+        throw new GaryError(
+          "runtime",
+          `variant '${edef.name}.${x.name}' needs ${variant.arity} payload value(s), got ${x.args.length}`,
+          x.line
+        );
+      }
+      const vals = x.args.map((a) => this.copy(this.eval(a.expr, env)));
+      return { t: "enumv", en: edef.name, vname: variant.name, vals };
+    }
+
+    const obj = this.eval(x.obj, env);
+
+    // Module functions: math.floor(3.7), rand.int(1, 6), fs.write(...), ...
+    if (obj.t === "module") return this.moduleMethod(obj.name, name, x.args, env, x.line);
+
+    // Completed task: .join() returns the spawn result
+    if (obj.t === "task") {
+      if (name !== "join") throw new GaryError("runtime", `tasks have no method '${name}' (try join)`, x.line);
+      return obj.v;
+    }
+
+    // f32x4 methods
+    if (obj.t === "f32x4") return this.f32x4Method(obj, name, x.args, env, x.line);
+
+    // Map methods
+    if (obj.t === "map") return this.mapMethod(obj, name, x.args, env, x.line);
 
     if (obj.t === "struct") {
       const m = obj.def.methods.get(name);
@@ -590,6 +896,177 @@ export class Interp {
     throw new GaryError("runtime", `${typeName(obj)} has no method '${name}'`, x.line);
   }
 
+  private mapMethod(m: GaryValue & { t: "map" }, name: string, args: Arg[], env: Env, line: number): GaryValue {
+    const argVal = (i: number, fn: string): GaryValue => {
+      if (args.length <= i) throw new GaryError("runtime", `${fn}() is missing an argument`, line);
+      return this.eval(args[i].expr, env);
+    };
+    const expectArgs = (n: number): void => {
+      if (args.length !== n) {
+        throw new GaryError("runtime", `${name}() takes ${n} argument${n === 1 ? "" : "s"}`, line);
+      }
+    };
+    switch (name) {
+      case "get": {
+        expectArgs(1);
+        const key = this.mapKey(argVal(0, "get"), line);
+        const hit = m.v.get(key);
+        // Missing key = recoverable error, exactly like the real compiler:
+        // `map.get(k) ?? fallback` catches it, bare use fails the run.
+        if (hit === undefined) throw new FailSignal(`key not found: ${key.slice(2)}`);
+        return hit;
+      }
+      case "has": {
+        expectArgs(1);
+        return { t: "bool", v: m.v.has(this.mapKey(argVal(0, "has"), line)) };
+      }
+      case "remove": {
+        expectArgs(1);
+        return { t: "bool", v: m.v.delete(this.mapKey(argVal(0, "remove"), line)) };
+      }
+      case "keys": {
+        expectArgs(0);
+        const keys: GaryValue[] = [];
+        m.v.forEach((_, k) =>
+          keys.push(k.startsWith("s:") ? { t: "str", v: k.slice(2) } : { t: "int", v: Number(k.slice(2)) })
+        );
+        return { t: "list", v: keys, elem: null };
+      }
+      case "values": {
+        expectArgs(0);
+        const vals: GaryValue[] = [];
+        m.v.forEach((v) => vals.push(this.copy(v)));
+        return { t: "list", v: vals, elem: null };
+      }
+      case "len": {
+        expectArgs(0);
+        return { t: "int", v: m.v.size };
+      }
+      default:
+        throw new GaryError("runtime", `maps have no method '${name}' (try get, has, remove, keys, values, len)`, line);
+    }
+  }
+
+  private f32x4Method(v: GaryValue & { t: "f32x4" }, name: string, args: Arg[], env: Env, line: number): GaryValue {
+    const argx4 = (i: number): GaryValue & { t: "f32x4" } => {
+      if (args.length <= i) throw new GaryError("runtime", `${name}() is missing an argument`, line);
+      const r = this.eval(args[i].expr, env);
+      if (r.t !== "f32x4") throw new GaryError("runtime", `${name}() needs an f32x4, got ${typeName(r)}`, line);
+      return r;
+    };
+    switch (name) {
+      case "sum": {
+        if (args.length !== 0) throw new GaryError("runtime", "sum() takes no arguments", line);
+        return { t: "float", v: v.v[0] + v.v[1] + v.v[2] + v.v[3] };
+      }
+      case "dot": {
+        const o = argx4(0);
+        return {
+          t: "float",
+          v: v.v[0] * o.v[0] + v.v[1] * o.v[1] + v.v[2] * o.v[2] + v.v[3] * o.v[3],
+        };
+      }
+      case "sqrt":
+        return { t: "f32x4", v: v.v.map((x) => Math.sqrt(x)) };
+      case "min": {
+        const o = argx4(0);
+        return { t: "f32x4", v: [0, 1, 2, 3].map((i) => Math.min(v.v[i], o.v[i])) };
+      }
+      case "max": {
+        const o = argx4(0);
+        return { t: "f32x4", v: [0, 1, 2, 3].map((i) => Math.max(v.v[i], o.v[i])) };
+      }
+      default:
+        throw new GaryError("runtime", `f32x4 has no method '${name}' (try sum, dot, sqrt, min, max)`, line);
+    }
+  }
+
+  private moduleMethod(mod: string, name: string, args: Arg[], env: Env, line: number): GaryValue {
+    const num = (i: number): number => {
+      if (args.length <= i) throw new GaryError("runtime", `${mod}.${name}() is missing an argument`, line);
+      const v = this.eval(args[i].expr, env);
+      if (v.t !== "int" && v.t !== "float") {
+        throw new GaryError("runtime", `${mod}.${name}() needs a number, got ${typeName(v)}`, line);
+      }
+      return v.v;
+    };
+    const f = (r: number): GaryValue => ({ t: "float", v: r });
+    switch (`${mod}.${name}`) {
+      case "math.sqrt": return f(Math.sqrt(num(0)));
+      case "math.sin": return f(Math.sin(num(0)));
+      case "math.cos": return f(Math.cos(num(0)));
+      case "math.abs": return f(Math.abs(num(0)));
+      case "math.floor": return f(Math.floor(num(0)));
+      case "math.ceil": return f(Math.ceil(num(0)));
+      case "math.pow": return f(Math.pow(num(0), num(1)));
+      case "math.min": return f(Math.min(num(0), num(1)));
+      case "math.max": return f(Math.max(num(0), num(1)));
+      case "math.clamp": return f(Math.min(Math.max(num(0), num(1)), num(2)));
+      case "math.lerp": return f(num(0) + (num(1) - num(0)) * num(2));
+      case "rand.seed": {
+        if (args.length !== 1) throw new GaryError("runtime", "rand.seed() takes one int", line);
+        this.randState = this.needInt(this.eval(args[0].expr, env), "rand.seed", line) >>> 0 || 1;
+        return VOID;
+      }
+      case "rand.int": {
+        if (args.length !== 2) throw new GaryError("runtime", "rand.int() takes two ints", line);
+        const lo = this.needInt(this.eval(args[0].expr, env), "rand.int", line);
+        const hi = this.needInt(this.eval(args[1].expr, env), "rand.int", line);
+        if (hi < lo) throw new GaryError("runtime", "rand.int: hi is below lo", line);
+        return { t: "int", v: lo + (this.randNext() % (hi - lo + 1)) };
+      }
+      case "rand.float":
+        return { t: "float", v: this.randNext() / 4294967296 };
+      case "fs.write": {
+        if (args.length !== 2) throw new GaryError("runtime", "fs.write() takes a path and content", line);
+        const p = this.eval(args[0].expr, env);
+        const c = this.eval(args[1].expr, env);
+        if (p.t !== "str" || c.t !== "str") throw new GaryError("runtime", "fs.write() needs strs", line);
+        this.fsFiles.set(p.v, c.v);
+        return VOID;
+      }
+      case "fs.read": {
+        if (args.length !== 1) throw new GaryError("runtime", "fs.read() takes a path", line);
+        const p = this.eval(args[0].expr, env);
+        if (p.t !== "str") throw new GaryError("runtime", "fs.read() needs a str path", line);
+        const content = this.fsFiles.get(p.v);
+        if (content === undefined) throw new FailSignal(`file not found: ${p.v}`);
+        return { t: "str", v: content };
+      }
+      case "fs.exists": {
+        if (args.length !== 1) throw new GaryError("runtime", "fs.exists() takes a path", line);
+        const p = this.eval(args[0].expr, env);
+        if (p.t !== "str") throw new GaryError("runtime", "fs.exists() needs a str path", line);
+        return { t: "bool", v: this.fsFiles.has(p.v) };
+      }
+      case "fs.remove": {
+        if (args.length !== 1) throw new GaryError("runtime", "fs.remove() takes a path", line);
+        const p = this.eval(args[0].expr, env);
+        if (p.t !== "str") throw new GaryError("runtime", "fs.remove() needs a str path", line);
+        this.fsFiles.delete(p.v);
+        return VOID;
+      }
+      case "sys.platform": return { t: "str", v: "browser" };
+      case "sys.cwd": return { t: "str", v: "/sandbox" };
+      case "sys.args": return { t: "list", v: [], elem: null };
+      case "sys.env": {
+        if (args.length !== 1) throw new GaryError("runtime", "sys.env() takes a name", line);
+        const n = this.eval(args[0].expr, env);
+        if (n.t !== "str") throw new GaryError("runtime", "sys.env() needs a str name", line);
+        return { t: "str", v: "" };
+      }
+      case "sys.exit": {
+        const c = args.length > 0 ? this.needInt(this.eval(args[0].expr, env), "sys.exit", line) : 0;
+        throw new ExitSignal(c);
+      }
+      case "thread.cpus": return { t: "int", v: 4 };
+      case "thread.warm": return VOID;
+      case "thread.sleep_ms": return VOID;
+      default:
+        throw new GaryError("runtime", `module '${mod}' has no function '${name}'`, line);
+    }
+  }
+
   private strMethod(s: string, name: string, args: Arg[], env: Env, line: number): GaryValue {
     const argStr = (i: number, fn: string): string => {
       if (args.length <= i) throw new GaryError("runtime", `${fn}() is missing an argument`, line);
@@ -621,10 +1098,32 @@ export class Interp {
         const parts = s.split(sep).map((p) => ({ t: "str", v: p }) as GaryValue);
         return { t: "list", v: parts, elem: null };
       }
+      case "slice": {
+        expectArgs(2);
+        const a = this.needInt(this.eval(args[0].expr, env), "slice", line);
+        const b = this.needInt(this.eval(args[1].expr, env), "slice", line);
+        return { t: "str", v: s.slice(a, b) };
+      }
+      case "parse_int": {
+        expectArgs(0);
+        const n = Number(s);
+        if (s.trim() === "" || Number.isNaN(n)) throw new FailSignal(`cannot parse '${s}' as int`);
+        return { t: "int", v: Math.trunc(n) };
+      }
+      case "parse_float": {
+        expectArgs(0);
+        const n = Number(s);
+        if (s.trim() === "" || Number.isNaN(n)) throw new FailSignal(`cannot parse '${s}' as float`);
+        return { t: "float", v: n };
+      }
+      case "byte_len": {
+        expectArgs(0);
+        return { t: "int", v: s.length };
+      }
       default:
         throw new GaryError(
           "runtime",
-          `strs have no method '${name}' (try len, contains, starts_with, ends_with, trim, upper, lower, replace, split)`,
+          `strs have no method '${name}' (try len, contains, starts_with, ends_with, trim, upper, lower, replace, split, slice)`,
           line
         );
     }
@@ -681,6 +1180,12 @@ export class Interp {
       if (v.t !== "bool") throw new GaryError("runtime", `type mismatch: ${what} expects bool, got ${typeName(v)}`, line);
       return;
     }
+    // user enum type
+    const edef = this.enums.get(n);
+    if (edef) {
+      if (v.t === "enumv" && v.en === n) return;
+      throw new GaryError("runtime", `type mismatch: ${what} expects ${n}, got ${typeName(v)}`, line);
+    }
     // user struct type
     if (v.t === "struct" && v.name === n) return;
     throw new GaryError("runtime", `type mismatch: ${what} expects ${n}, got ${typeName(v)}`, line);
@@ -692,6 +1197,19 @@ export class Interp {
         return v;
       case "list":
         return { t: "list", v: v.v.map((x) => this.copy(x)), elem: v.elem };
+      case "map": {
+        const m = new Map<string, GaryValue>();
+        v.v.forEach((val, k) => m.set(k, this.copy(val)));
+        return { t: "map", v: m };
+      }
+      case "enumv":
+        return { t: "enumv", en: v.en, vname: v.vname, vals: v.vals.map((x) => this.copy(x)) };
+      case "task":
+        return { t: "task", v: this.copy(v.v) };
+      case "f32x4":
+        return { t: "f32x4", v: [...v.v] };
+      case "module":
+        return v;
       case "struct": {
         const fields = new Map<string, GaryValue>();
         for (const [k, val] of v.fields) fields.set(k, this.copy(val));
@@ -707,6 +1225,20 @@ export class Interp {
       case "str": return nested ? `"${v.v}"` : v.v;
       case "bool": return v.v ? "true" : "false";
       case "list": return `[${v.v.map((x) => this.display(x, true)).join(", ")}]`;
+      case "map":
+        return `{${[...v.v.entries()]
+          .map(([k, val]) => {
+            const key = k.startsWith("s:") ? `"${k.slice(2)}"` : k.slice(2);
+            return `${key}: ${this.display(val, true)}`;
+          })
+          .join(", ")}}`;
+      case "enumv": {
+        if (v.vals.length === 0) return `${v.en}.${v.vname}`;
+        return `${v.en}.${v.vname}(${v.vals.map((x) => this.display(x, true)).join(", ")})`;
+      }
+      case "task": return "<task>";
+      case "f32x4": return `f32x4(${v.v.map((x) => this.display({ t: "float", v: x }, false)).join(", ")})`;
+      case "module": return `<module ${v.name}>`;
       case "struct":
         return `${v.name}(${v.def.fieldOrder
           .map((f) => `${f}=${this.display(v.fields.get(f)!, true)}`)

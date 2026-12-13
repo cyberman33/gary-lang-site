@@ -434,6 +434,14 @@
       "id": "016",
       "module": 2,
       "module_title": "Variables & Types",
+      "playground": true,
+      "requires": [
+        "op:&",
+        "op:|",
+        "op:^",
+        "op:<<",
+        "op:>>"
+      ],
       "solution_code": "a = 12;   # binary 1100\nb = 10;   # binary 1010\n\nprint a & b;\nprint a | b;\nprint a ^ b;\nprint 1 << 3;\nprint 16 >> 2;\n",
       "starter_code": "a = 12;   # binary 1100\nb = 10;   # binary 1010\n\n# Print exactly:\n# 8    <- a AND b\n# 14   <- a OR b\n# 6    <- a XOR b\n# 8    <- 1 shifted left 3\n# 4    <- 16 shifted right 2\n",
       "title": "Bitwise Operators & Flags",
@@ -475,6 +483,12 @@
       "id": "018",
       "module": 2,
       "module_title": "Variables & Types",
+      "playground": true,
+      "requires": [
+        "nullish",
+        "maplit",
+        "method:get"
+      ],
       "solution_code": "scores = {\"Ada\": 36};\n\nprint scores.get(\"Ada\") ?? -1;\nprint scores.get(\"Zoe\") ?? -1;\n",
       "starter_code": "scores = {\"Ada\": 36};\n\n# Print exactly:\n# 36    <- Ada's score via .get\n# -1    <- the ?? fallback for the missing key \"Zoe\"\n",
       "title": "Maps & the ?? Fallback",
@@ -872,7 +886,7 @@
       "type": "code"
     },
     {
-      "body_md": "## The Explicit Entry Point\nSo far every program was **script mode** — statements running directly at the top level. Gary's other shape is **app mode**: an explicit `fx main():` entry point, C-style:\n\n```\nfx main():\n    name = \"Gary\";\n    print f\"hello from {name}\";\nend:\n\nEverything the program does lives inside the `main` block. Locals declared inside belong to `main` only. Remember the golden rule from Module 1: top-level statements and `fx main():` cannot mix — pick one shape per file.\n\nDeclarations (`fx` helpers, `struct`s, `import`s) are allowed in both modes — real apps put helper functions above `main` and call them from inside it.\n\n### Your task\nConvert to app mode: keep a `lang = \"Gary\";` local inside `main` and print exactly:\n\n```\napp mode: Gary!\n```\n\nThis exercise needs the real compiler (the browser sandbox runs script mode only) — run it with `gary run --deny all app.gary`.",
+      "body_md": "## The Explicit Entry Point\nSo far every program was **script mode** — statements running directly at the top level. Gary's other shape is **app mode**: an explicit `fx main():` entry point, C-style:\n\n```\nfx main():\n    name = \"Gary\";\n    print f\"hello from {name}\";\nend:\n\nEverything the program does lives inside the `main` block. Locals declared inside belong to `main` only. Remember the golden rule from Module 1: top-level statements and `fx main():` cannot mix — pick one shape per file.\n\nDeclarations (`fx` helpers, `struct`s, `import`s) are allowed in both modes — real apps put helper functions above `main` and call them from inside it.\n\n### Your task\nConvert to app mode: keep a `lang = \"Gary\";` local inside `main` and print exactly:\n\n```\napp mode: Gary!\n```\n\n\n\nThis lesson uses app mode — declare fx main(): and end: around your code.",
       "expected_stdout": "app mode: Gary!",
       "flags": [
         "--deny",
@@ -886,6 +900,10 @@
       "id": "033",
       "module": 4,
       "module_title": "Functions",
+      "playground": true,
+      "requires": [
+        "fxmain"
+      ],
       "solution_code": "fx main():\n    lang = \"Gary\";\n    print f\"app mode: {lang}!\";\nend:\n",
       "starter_code": "# Convert this program to app mode:\n# declare fx main():, keep a local named 'lang' = \"Gary\" inside it,\n# and print exactly: app mode: Gary!\n",
       "title": "App Mode: fx main()",
@@ -1240,7 +1258,7 @@
       "type": "quiz"
     },
     {
-      "body_md": "## Key → Value\nA map literal is `{\"Ada\": 36}` — string (or int) keys mapping to values:\n\n```\nages = {\"Ada\": 36};\nages[\"Lin\"] = 28;         # insert (or overwrite) by key\nprint ages;               # {\"Ada\": 36, \"Lin\": 28} — maps print themselves\nprint ages.has(\"Ada\");    # true\nages.remove(\"Ada\");       # delete by key\nprint ages;               # {\"Lin\": 28}\n```\n\nInsertion order is preserved when printing. `has` is the safe existence check; reading a **missing** key with `ages[key]` panics — use `.get` with a fallback (next lesson).\n\nThis exercise needs the real compiler (the browser sandbox doesn't cover maps) — run it with `gary run --deny all maps.gary`.\n\n### Your task\nKeep the starter's `ages = {\"Ada\": 36};` and produce exactly:\n\n```\n{\"Ada\": 36, \"Lin\": 28}\ntrue\n{\"Lin\": 28}\n```\n\nThat is: insert Lin at 28, print the map, print `has(\"Ada\")`, remove Ada, print again.",
+      "body_md": "## Key → Value\nA map literal is `{\"Ada\": 36}` — string (or int) keys mapping to values:\n\n```\nages = {\"Ada\": 36};\nages[\"Lin\"] = 28;         # insert (or overwrite) by key\nprint ages;               # {\"Ada\": 36, \"Lin\": 28} — maps print themselves\nprint ages.has(\"Ada\");    # true\nages.remove(\"Ada\");       # delete by key\nprint ages;               # {\"Lin\": 28}\n```\n\nInsertion order is preserved when printing. `has` is the safe existence check; reading a **missing** key with `ages[key]` panics — use `.get` with a fallback (next lesson).\n\n### Your task\nKeep the starter's `ages = {\"Ada\": 36};` and produce exactly:\n\n```\n{\"Ada\": 36, \"Lin\": 28}\ntrue\n{\"Lin\": 28}\n```\n\nThat is: insert Lin at 28, print the map, print `has(\"Ada\")`, remove Ada, print again.\n\nTry it in the browser sandbox on this page.",
       "expected_stdout": "{\"Ada\": 36, \"Lin\": 28}\ntrue\n{\"Lin\": 28}",
       "flags": [
         "--deny",
@@ -1254,13 +1272,18 @@
       "id": "047",
       "module": 5,
       "module_title": "Collections",
+      "playground": true,
+      "requires": [
+        "maplit",
+        "method:has"
+      ],
       "solution_code": "ages = {\"Ada\": 36};\n\nages[\"Lin\"] = 28;\nprint ages;\nprint ages.has(\"Ada\");\nages.remove(\"Ada\");\nprint ages;\n",
       "starter_code": "ages = {\"Ada\": 36};\n\n# 1. Insert \"Lin\" at 28 and print the map\n# 2. Print whether \"Ada\" is present\n# 3. Remove \"Ada\" and print the map again\n",
       "title": "Maps: Insert, Check, Remove",
       "type": "code"
     },
     {
-      "body_md": "## Reading a Map Whole\n- **`.keys()`** — every key as a `[str]` list\n- **`.values()`** — every value as a list\n- **`.get(key)`** — the safe read: returns the value or a recoverable error for a missing key\n\n```\nstock = {\"arrow\": 12, \"bow\": 2};\nprint stock.keys();      # [\"arrow\", \"bow\"]\nprint stock.values();    # [12, 2]\n\ntotal = 0;\nfor k in stock.keys():\n    total = total + (stock.get(k) ?? 0);\nend:\nprint total;             # 14\n```\n\nNote the parentheses in the loop: `??` binds looser than `+`, so `total + stock.get(k) ?? 0` is a compile error — write `total + (stock.get(k) ?? 0)`.\n\nThis exercise needs the real compiler — run it with `gary run --deny all stock.gary`.\n\n### Your task\nWith the starter's `stock`, print its keys, its values, then the item total (14) computed with a for-in loop over `.keys()`:\n\n```\n[\"arrow\", \"bow\"]\n[12, 2]\n14\n```",
+      "body_md": "## Reading a Map Whole\n- **`.keys()`** — every key as a `[str]` list\n- **`.values()`** — every value as a list\n- **`.get(key)`** — the safe read: returns the value or a recoverable error for a missing key\n\n```\nstock = {\"arrow\": 12, \"bow\": 2};\nprint stock.keys();      # [\"arrow\", \"bow\"]\nprint stock.values();    # [12, 2]\n\ntotal = 0;\nfor k in stock.keys():\n    total = total + (stock.get(k) ?? 0);\nend:\nprint total;             # 14\n```\n\nNote the parentheses in the loop: `??` binds looser than `+`, so `total + stock.get(k) ?? 0` is a compile error — write `total + (stock.get(k) ?? 0)`.\n\n### Your task\nWith the starter's `stock`, print its keys, its values, then the item total (14) computed with a for-in loop over `.keys()`:\n\n```\n[\"arrow\", \"bow\"]\n[12, 2]\n14\n```\n\nTry it in the browser sandbox on this page.",
       "expected_stdout": "[\"arrow\", \"bow\"]\n[12, 2]\n14",
       "flags": [
         "--deny",
@@ -1274,13 +1297,20 @@
       "id": "048",
       "module": 5,
       "module_title": "Collections",
+      "playground": true,
+      "requires": [
+        "maplit",
+        "method:keys",
+        "method:values",
+        "method:get"
+      ],
       "solution_code": "stock = {\"arrow\": 12, \"bow\": 2};\n\nprint stock.keys();\nprint stock.values();\n\ntotal = 0;\nfor k in stock.keys():\n    total = total + (stock.get(k) ?? 0);\nend:\nprint total;\n",
       "starter_code": "stock = {\"arrow\": 12, \"bow\": 2};\n\n# Print exactly:\n# [\"arrow\", \"bow\"]   <- .keys()\n# [12, 2]            <- .values()\n# 14                 <- total items, summed in a for-in loop over the keys\n",
       "title": "Maps: keys, values & get",
       "type": "code"
     },
     {
-      "body_md": "## Put It All Together\nA game inventory is a map from item name to count. Real workflows mix **everything** from this module: insert new items, update counts from the old value, check existence, delete, and read the whole map:\n\n```\ninventory = {\"sword\": 3, \"potion\": 5};\ninventory[\"shield\"] = 1;                      # pick up a new item\ninventory[\"potion\"] = inventory[\"potion\"] + 3; # read-modify-write a count\nprint inventory;\nprint inventory.has(\"elixir\");\ninventory.remove(\"sword\");                    # sold!\nprint inventory;\n```\n\n`inventory[\"potion\"] = inventory[\"potion\"] + 3;` looks circular but isn't: the right side READS the current count (5), adds 3, and the assignment STORES 8. Reading an existing key with `[...]` is safe — it only panics for missing keys.\n\nThis exercise needs the real compiler — run it with `gary run --deny all inventory.gary`.\n\n### Your task\nStarting from the starter's `inventory`: add a `\"shield\"` at 1, add 3 to the potion count, print the map, print whether `\"elixir\"` is present, remove the sword, and print the final map:\n\n```\n{\"sword\": 3, \"potion\": 8, \"shield\": 1}\nfalse\n{\"potion\": 8, \"shield\": 1}\n```",
+      "body_md": "## Put It All Together\nA game inventory is a map from item name to count. Real workflows mix **everything** from this module: insert new items, update counts from the old value, check existence, delete, and read the whole map:\n\n```\ninventory = {\"sword\": 3, \"potion\": 5};\ninventory[\"shield\"] = 1;                      # pick up a new item\ninventory[\"potion\"] = inventory[\"potion\"] + 3; # read-modify-write a count\nprint inventory;\nprint inventory.has(\"elixir\");\ninventory.remove(\"sword\");                    # sold!\nprint inventory;\n```\n\n`inventory[\"potion\"] = inventory[\"potion\"] + 3;` looks circular but isn't: the right side READS the current count (5), adds 3, and the assignment STORES 8. Reading an existing key with `[...]` is safe — it only panics for missing keys.\n\n### Your task\nStarting from the starter's `inventory`: add a `\"shield\"` at 1, add 3 to the potion count, print the map, print whether `\"elixir\"` is present, remove the sword, and print the final map:\n\n```\n{\"sword\": 3, \"potion\": 8, \"shield\": 1}\nfalse\n{\"potion\": 8, \"shield\": 1}\n```\n\nTry it in the browser sandbox on this page.",
       "expected_stdout": "{\"sword\": 3, \"potion\": 8, \"shield\": 1}\nfalse\n{\"potion\": 8, \"shield\": 1}",
       "flags": [
         "--deny",
@@ -1294,6 +1324,12 @@
       "id": "049",
       "module": 5,
       "module_title": "Collections",
+      "playground": true,
+      "requires": [
+        "maplit",
+        "method:has",
+        "method:remove"
+      ],
       "solution_code": "inventory = {\"sword\": 3, \"potion\": 5};\n\ninventory[\"shield\"] = 1;\ninventory[\"potion\"] = inventory[\"potion\"] + 3;\nprint inventory;\nprint inventory.has(\"elixir\");\ninventory.remove(\"sword\");\nprint inventory;\n",
       "starter_code": "inventory = {\"sword\": 3, \"potion\": 5};\n\n# 1. Add \"shield\" with count 1\n# 2. Add 3 to the potion count (read the old value, add, store)\n# 3. Print the map\n# 4. Print whether \"elixir\" is present\n# 5. Remove the sword and print the map one last time\n",
       "title": "Mini-Project: Inventory System",
@@ -1469,7 +1505,7 @@
       "type": "code"
     },
     {
-      "body_md": "## Start Inclusive, End Exclusive\n`s.slice(start, end)` returns the characters from index `start` up to (but **not including**) `end` — the same half-open convention as `a..b` ranges:\n\n```\nword = \"programming\";     # 0:p 1:r 2:o 3:g 4:r 5:a 6:m 7:m 8:i 9:n 10:g\nprint word.slice(0, 7);    # program   (indices 0..6)\nprint word.slice(7, 11);   # ming      (indices 7..10)\nprint word.slice(4, 8);    # ramm\n```\n\nSlices compose with `+` — two slices glued together rebuild the whole string: `word.slice(0, 7) + word.slice(7, 11)` is exactly `word`.\n\nThis exercise needs the real compiler (the browser sandbox's string toolbox doesn't include `slice` yet) — run it with `gary run --deny all word.gary`.\n\n### Your task\nKeep the starter's `word` and print exactly:\n\n```\nprogram\ning\n```",
+      "body_md": "## Start Inclusive, End Exclusive\n`s.slice(start, end)` returns the characters from index `start` up to (but **not including**) `end` — the same half-open convention as `a..b` ranges:\n\n```\nword = \"programming\";     # 0:p 1:r 2:o 3:g 4:r 5:a 6:m 7:m 8:i 9:n 10:g\nprint word.slice(0, 7);    # program   (indices 0..6)\nprint word.slice(7, 11);   # ming      (indices 7..10)\nprint word.slice(4, 8);    # ramm\n```\n\nSlices compose with `+` — two slices glued together rebuild the whole string: `word.slice(0, 7) + word.slice(7, 11)` is exactly `word`.\n\n### Your task\nKeep the starter's `word` and print exactly:\n\n```\nprogram\ning\n```\n\n.slice() works in the browser sandbox too — try it right here.",
       "expected_stdout": "program\ning",
       "flags": [
         "--deny",
@@ -1483,6 +1519,10 @@
       "id": "056",
       "module": 6,
       "module_title": "Strings",
+      "playground": true,
+      "requires": [
+        "method:slice"
+      ],
       "solution_code": "word = \"programming\";\n\nprint word.slice(0, 7);\nprint word.slice(8, 11);\n",
       "starter_code": "word = \"programming\";\n\n# Print exactly:\n# program   <- indices 0..6\n# ing       <- indices 8..10\n",
       "title": "slice: Cutting Windows",
@@ -1731,7 +1771,7 @@
       "type": "code"
     },
     {
-      "body_md": "## Either/Or, Compiler-Checked\nAn `enum` is a named set of variants — variants end with `;`:\n\n```\nenum State:\n    Idle;\n    Run;\nend:\n\ns = State.Run;\nprint s;                  # State.Run\nprint s == State.Idle;    # false — enums compare by value\n```\n\nTo act on an enum, `match` it — arms are `case Variant:` (NOT `=>`):\n\n```\nfx describe(State s) -> str:\n    match s:\n        case State.Idle:\n            ret \"waiting\";\n        case State.Run:\n            ret \"running\";\n    end:\nend:\n\nprint describe(s);        # running\n```\n\nThe killer feature: the match must cover **every** variant. Delete an arm and the compile fails — `Non-exhaustive match on enum 'State'` names the missing one. Whole categories of forgotten-case bugs are now impossible.\n\nThis exercise needs the real compiler (the browser sandbox doesn't cover enums) — run it with `gary run --deny all state.gary`.\n\n### Your task\nWrite the `State` enum and `describe` above so the starter prints exactly:\n\n```\nState.Run\nrunning\nfalse\n```",
+      "body_md": "## Either/Or, Compiler-Checked\nAn `enum` is a named set of variants — variants end with `;`:\n\n```\nenum State:\n    Idle;\n    Run;\nend:\n\ns = State.Run;\nprint s;                  # State.Run\nprint s == State.Idle;    # false — enums compare by value\n```\n\nTo act on an enum, `match` it — arms are `case Variant:` (NOT `=>`):\n\n```\nfx describe(State s) -> str:\n    match s:\n        case State.Idle:\n            ret \"waiting\";\n        case State.Run:\n            ret \"running\";\n    end:\nend:\n\nprint describe(s);        # running\n```\n\nThe killer feature: the match must cover **every** variant. Delete an arm and the compile fails — `Non-exhaustive match on enum 'State'` names the missing one. Whole categories of forgotten-case bugs are now impossible.\n\n### Your task\nWrite the `State` enum and `describe` above so the starter prints exactly:\n\n```\nState.Run\nrunning\nfalse\n```\n\nEnums and match work in the browser sandbox too — try it right here.",
       "expected_stdout": "State.Run\nrunning\nfalse",
       "flags": [
         "--deny",
@@ -1745,13 +1785,18 @@
       "id": "067",
       "module": 7,
       "module_title": "Structs & Enums",
+      "playground": true,
+      "requires": [
+        "enumdecl",
+        "match"
+      ],
       "solution_code": "enum State:\n    Idle;\n    Run;\nend:\n\nfx describe(State s) -> str:\n    match s:\n        case State.Idle:\n            ret \"waiting\";\n        case State.Run:\n            ret \"running\";\n    end:\nend:\n\ns = State.Run;\nprint s;\nprint describe(s);\nprint s == State.Idle;\n",
       "starter_code": "# 1. Declare enum State with variants Idle and Run (semicolon-terminated).\n# 2. Write fx describe(State s) -> str that matches both variants\n#    and rets \"waiting\" / \"running\".\ns = State.Run;\nprint s;\nprint describe(s);\nprint s == State.Idle;\n",
       "title": "Enums & Exhaustive match",
       "type": "code"
     },
     {
-      "body_md": "## Variants That Carry Data\nEnum variants can carry values — a tagged union, the safe version of C unions:\n\n```\nenum Shape:\n    Point;\n    Circle(int);        # carries a radius\n    Rect(int, int);     # carries width and height\nend:\n```\n\n`match` arms **destructure** payloads into bindings, which are usable inside the arm:\n\n```\nfx area(Shape s) -> int:\n    match s:\n        case Shape.Point:\n            ret 0;\n        case Shape.Circle(r):\n            ret 3 * r * r;\n        case Shape.Rect(w, h):\n            ret w * h;\n    end:\nend:\n\nprint area(Shape.Rect(4, 5));   # 20 — w=4, h=5 flow into the arm\nprint area(Shape.Circle(2));    # 12\nprint area(Shape.Point);        # 0\n```\n\nOne function, three different shapes, three different data layouts — and the compiler guarantees no variant is forgotten.\n\nThis exercise needs the real compiler — run it with `gary run --deny all shapes.gary`.\n\n### Your task\nWrite `Shape` and `area` as above so the starter prints exactly:\n\n```\n20\n12\n0\n```",
+      "body_md": "## Variants That Carry Data\nEnum variants can carry values — a tagged union, the safe version of C unions:\n\n```\nenum Shape:\n    Point;\n    Circle(int);        # carries a radius\n    Rect(int, int);     # carries width and height\nend:\n```\n\n`match` arms **destructure** payloads into bindings, which are usable inside the arm:\n\n```\nfx area(Shape s) -> int:\n    match s:\n        case Shape.Point:\n            ret 0;\n        case Shape.Circle(r):\n            ret 3 * r * r;\n        case Shape.Rect(w, h):\n            ret w * h;\n    end:\nend:\n\nprint area(Shape.Rect(4, 5));   # 20 — w=4, h=5 flow into the arm\nprint area(Shape.Circle(2));    # 12\nprint area(Shape.Point);        # 0\n```\n\nOne function, three different shapes, three different data layouts — and the compiler guarantees no variant is forgotten.\n\n### Your task\nWrite `Shape` and `area` as above so the starter prints exactly:\n\n```\n20\n12\n0\n```\n\nEnums and match work in the browser sandbox too — try it right here.",
       "expected_stdout": "20\n12\n0",
       "flags": [
         "--deny",
@@ -1765,13 +1810,18 @@
       "id": "068",
       "module": 7,
       "module_title": "Structs & Enums",
+      "playground": true,
+      "requires": [
+        "enumdecl",
+        "match"
+      ],
       "solution_code": "enum Shape:\n    Point;\n    Circle(int);\n    Rect(int, int);\nend:\n\nfx area(Shape s) -> int:\n    match s:\n        case Shape.Point:\n            ret 0;\n        case Shape.Circle(r):\n            ret 3 * r * r;\n        case Shape.Rect(w, h):\n            ret w * h;\n    end:\nend:\n\nprint area(Shape.Rect(4, 5));\nprint area(Shape.Circle(2));\nprint area(Shape.Point);\n",
       "starter_code": "# 1. Declare enum Shape with: Point; Circle(int); Rect(int, int);\n# 2. Write fx area(Shape s) -> int matching all three variants:\n#    Point -> 0, Circle(r) -> 3 * r * r, Rect(w, h) -> w * h.\nprint area(Shape.Rect(4, 5));\nprint area(Shape.Circle(2));\nprint area(Shape.Point);\n",
       "title": "Enum Payloads & Destructuring",
       "type": "code"
     },
     {
-      "body_md": "## Composing What You've Built\nA real calculation pipeline: build shapes, compute each area through the payload-matching `area` function, then sum the results with the accumulator pattern from Module 3.\n\n```\ntotal = 0;\nfor s in shapes:            # if shapes were a list... but enums in lists\n    total = total + area(s);\nend:                        # is a later-module topic — so call directly:\n\ntotal = area(Shape.Rect(3, 4)) + area(Shape.Circle(1)) + area(Shape.Point);\nprint total;                # 12 + 3 + 0 = 15\n```\n\nReusing `area` for every shape is the whole point of Module 4's refactor lesson: one match, many shapes, zero duplicated branch logic.\n\nThis exercise needs the real compiler — run it with `gary run --deny all total.gary`.\n\n### Your task\nWrite `Shape` (as in the previous lesson) and `area`, then print each area and the grand total — exactly:\n\n```\n12\n3\n0\n15\n```\n\n(Rect(3, 4) → 12, Circle(1) → 3, Point → 0, then their sum.)",
+      "body_md": "## Composing What You've Built\nA real calculation pipeline: build shapes, compute each area through the payload-matching `area` function, then sum the results with the accumulator pattern from Module 3.\n\n```\ntotal = 0;\nfor s in shapes:            # if shapes were a list... but enums in lists\n    total = total + area(s);\nend:                        # is a later-module topic — so call directly:\n\ntotal = area(Shape.Rect(3, 4)) + area(Shape.Circle(1)) + area(Shape.Point);\nprint total;                # 12 + 3 + 0 = 15\n```\n\nReusing `area` for every shape is the whole point of Module 4's refactor lesson: one match, many shapes, zero duplicated branch logic.\n\n### Your task\nWrite `Shape` (as in the previous lesson) and `area`, then print each area and the grand total — exactly:\n\n```\n12\n3\n0\n15\n```\n\n(Rect(3, 4) → 12, Circle(1) → 3, Point → 0, then their sum.)\n\nEnums and match work in the browser sandbox too — try it right here.",
       "expected_stdout": "12\n3\n0\n15",
       "flags": [
         "--deny",
@@ -1785,6 +1835,11 @@
       "id": "069",
       "module": 7,
       "module_title": "Structs & Enums",
+      "playground": true,
+      "requires": [
+        "enumdecl",
+        "match"
+      ],
       "solution_code": "enum Shape:\n    Point;\n    Circle(int);\n    Rect(int, int);\nend:\n\nfx area(Shape s) -> int:\n    match s:\n        case Shape.Point:\n            ret 0;\n        case Shape.Circle(r):\n            ret 3 * r * r;\n        case Shape.Rect(w, h):\n            ret w * h;\n    end:\nend:\n\nprint area(Shape.Rect(3, 4));\nprint area(Shape.Circle(1));\nprint area(Shape.Point);\nprint area(Shape.Rect(3, 4)) + area(Shape.Circle(1)) + area(Shape.Point);\n",
       "starter_code": "# 1. Declare enum Shape: Point; Circle(int); Rect(int, int);\n# 2. Write fx area(Shape s) -> int (same as the last lesson).\n# 3. Print area of Rect(3, 4), Circle(1), Point — then their sum (15).\n",
       "title": "Mini-Project: Shape Calculator",
@@ -1876,7 +1931,7 @@
       "type": "visual"
     },
     {
-      "body_md": "## Fallible Functions\nAppend `?` to a return type and the function becomes **fallible** — it returns a value OR an error, raised with `fail`:\n\n```\nfx safe_div(int a, int b) -> int?:\n    if b == 0:\n        fail \"division by zero\";\n    end:\n    ret a / b;\nend:\n```\n\nNow the interesting part — calling `safe_div(10, 2);` bare **does not compile**:\n\n`error[compile]: Unhandled fallible call to 'safe_div'. Handle it with 'or <default>', 'try'/'?', or inside a 'try: ... catch e: ... end:' block.`\n\nThe one-line handler is `??`, which evaluates its right side ONLY when the left side failed:\n\n```\nprint safe_div(10, 2) ?? -1;   # 5   — succeeded, fallback unused\nprint safe_div(10, 0) ?? -1;   # -1  — failed, fallback kicked in\n```\n\nThis exercise needs the real compiler (the browser sandbox doesn't cover error handling) — run it with `gary run --deny all div.gary`.\n\n### Your task\nWrite `safe_div` exactly as above, then print both calls with `?? -1` fallbacks:\n\n```\n5\n-1\n```",
+      "body_md": "## Fallible Functions\nAppend `?` to a return type and the function becomes **fallible** — it returns a value OR an error, raised with `fail`:\n\n```\nfx safe_div(int a, int b) -> int?:\n    if b == 0:\n        fail \"division by zero\";\n    end:\n    ret a / b;\nend:\n```\n\nNow the interesting part — calling `safe_div(10, 2);` bare **does not compile**:\n\n`error[compile]: Unhandled fallible call to 'safe_div'. Handle it with 'or <default>', 'try'/'?', or inside a 'try: ... catch e: ... end:' block.`\n\nThe one-line handler is `??`, which evaluates its right side ONLY when the left side failed:\n\n```\nprint safe_div(10, 2) ?? -1;   # 5   — succeeded, fallback unused\nprint safe_div(10, 0) ?? -1;   # -1  — failed, fallback kicked in\n```\n\n### Your task\nWrite `safe_div` exactly as above, then print both calls with `?? -1` fallbacks:\n\n```\n5\n-1\n```\n\nTwo-tier errors work in the browser sandbox too — try it right here.",
       "expected_stdout": "5\n-1",
       "flags": [
         "--deny",
@@ -1890,13 +1945,18 @@
       "id": "072",
       "module": 8,
       "module_title": "Errors & Robustness",
+      "playground": true,
+      "requires": [
+        "fail",
+        "nullish"
+      ],
       "solution_code": "fx safe_div(int a, int b) -> int?:\n    if b == 0:\n        fail \"division by zero\";\n    end:\n    ret a / b;\nend:\n\nprint safe_div(10, 2) ?? -1;\nprint safe_div(10, 0) ?? -1;\n",
       "starter_code": "# 1. Write fx safe_div(int a, int b) -> int? — fail on b == 0, else ret a / b.\n# 2. Print safe_div(10, 2) with a ?? -1 fallback   -> 5\n# 3. Print safe_div(10, 0) with a ?? -1 fallback   -> -1\n",
       "title": "fail & the ?? Fallback",
       "type": "code"
     },
     {
-      "body_md": "## Handling Several Fallible Calls Together\n`??` handles one call. A `try:` block wraps a whole section — if ANY fallible call inside fails, control jumps to `catch` with the error message bound to `e`:\n\n```\nfx safe_div(int a, int b) -> int?:\n    if b == 0:\n        fail \"division by zero\";\n    end:\n    ret a / b;\nend:\n\ntry:\n    v = try safe_div(10, 0);   # inner 'try' marks the call as handled-in-here\n    print v;                   # skipped when the call fails\n\ncatch e:\n    print f\"caught: {e}\";      # e is the error message, immutable\nend:\n```\n\nOutput: `caught: division by zero` — the `print v;` never runs. Note the small `try` keyword before the fallible call: it tells the compiler \"the surrounding block handles this one.\"\n\nThis exercise needs the real compiler — run it with `gary run --deny all catch.gary`.\n\n### Your task\nWrite `safe_div` and the block above so the program prints exactly:\n\n```\ncaught: division by zero\n```",
+      "body_md": "## Handling Several Fallible Calls Together\n`??` handles one call. A `try:` block wraps a whole section — if ANY fallible call inside fails, control jumps to `catch` with the error message bound to `e`:\n\n```\nfx safe_div(int a, int b) -> int?:\n    if b == 0:\n        fail \"division by zero\";\n    end:\n    ret a / b;\nend:\n\ntry:\n    v = try safe_div(10, 0);   # inner 'try' marks the call as handled-in-here\n    print v;                   # skipped when the call fails\n\ncatch e:\n    print f\"caught: {e}\";      # e is the error message, immutable\nend:\n```\n\nOutput: `caught: division by zero` — the `print v;` never runs. Note the small `try` keyword before the fallible call: it tells the compiler \"the surrounding block handles this one.\"\n\n### Your task\nWrite `safe_div` and the block above so the program prints exactly:\n\n```\ncaught: division by zero\n```\n\nTwo-tier errors work in the browser sandbox too — try it right here.",
       "expected_stdout": "caught: division by zero",
       "flags": [
         "--deny",
@@ -1910,13 +1970,17 @@
       "id": "073",
       "module": 8,
       "module_title": "Errors & Robustness",
+      "playground": true,
+      "requires": [
+        "trycatch"
+      ],
       "solution_code": "fx safe_div(int a, int b) -> int?:\n    if b == 0:\n        fail \"division by zero\";\n    end:\n    ret a / b;\nend:\n\ntry:\n    v = try safe_div(10, 0);\n    print v;\ncatch e:\n    print f\"caught: {e}\";\nend:\n",
       "starter_code": "# 1. Write fx safe_div(int a, int b) -> int? (fail on b == 0).\n# 2. Wrap a call in try:/catch e: so the program prints exactly:\n#    caught: division by zero\n",
       "title": "try: ... catch e:",
       "type": "code"
     },
     {
-      "body_md": "## ? — Handle It One Level Up\nWhen a function can't fix an error itself, it forwards it. Postfix `?` (or the `try` prefix) on a fallible call means: *if this fails, return the error from MY function too* — which only compiles because my function is also fallible:\n\n```\nfx safe_div(int a, int b) -> int?:\n    if b == 0:\n        fail \"division by zero\";\n    end:\n    ret a / b;\nend:\n\nfx double_half(int a, int b) -> int?:\n    q = safe_div(a, b)?;    # failure here exits double_half as an error\n    ret q * 2;\nend:\n\nprint double_half(10, 2) ?? -9;   # 10 — q was 5, doubled\nprint double_half(7, 0) ?? -9;    # -9 — the error bubbled up from safe_div\n```\n\nOne `?` character replaces pages of manual error plumbing: `safe_div` raises, `double_half` forwards, and only the outermost caller writes a handler.\n\nThis exercise needs the real compiler — run it with `gary run --deny all pipeline.gary`.\n\n### Your task\nWrite both functions as above so the program prints exactly:\n\n```\n10\n-9\n```",
+      "body_md": "## ? — Handle It One Level Up\nWhen a function can't fix an error itself, it forwards it. Postfix `?` (or the `try` prefix) on a fallible call means: *if this fails, return the error from MY function too* — which only compiles because my function is also fallible:\n\n```\nfx safe_div(int a, int b) -> int?:\n    if b == 0:\n        fail \"division by zero\";\n    end:\n    ret a / b;\nend:\n\nfx double_half(int a, int b) -> int?:\n    q = safe_div(a, b)?;    # failure here exits double_half as an error\n    ret q * 2;\nend:\n\nprint double_half(10, 2) ?? -9;   # 10 — q was 5, doubled\nprint double_half(7, 0) ?? -9;    # -9 — the error bubbled up from safe_div\n```\n\nOne `?` character replaces pages of manual error plumbing: `safe_div` raises, `double_half` forwards, and only the outermost caller writes a handler.\n\n### Your task\nWrite both functions as above so the program prints exactly:\n\n```\n10\n-9\n```\n\nTwo-tier errors work in the browser sandbox too — try it right here.",
       "expected_stdout": "10\n-9",
       "flags": [
         "--deny",
@@ -1930,13 +1994,17 @@
       "id": "074",
       "module": 8,
       "module_title": "Errors & Robustness",
+      "playground": true,
+      "requires": [
+        "tryexpr"
+      ],
       "solution_code": "fx safe_div(int a, int b) -> int?:\n    if b == 0:\n        fail \"division by zero\";\n    end:\n    ret a / b;\nend:\n\nfx double_half(int a, int b) -> int?:\n    q = safe_div(a, b)?;\n    ret q * 2;\nend:\n\nprint double_half(10, 2) ?? -9;\nprint double_half(7, 0) ?? -9;\n",
       "starter_code": "# 1. Write fx safe_div(int a, int b) -> int? (fail on b == 0).\n# 2. Write fx double_half(int a, int b) -> int? that propagates with ?\n#    (q = safe_div(a, b)?;) and returns q * 2.\n# 3. Print double_half(10, 2) ?? -9   -> 10\n# 4. Print double_half(7, 0) ?? -9    -> -9\n",
       "title": "Propagation: Passing Errors Upward",
       "type": "code"
     },
     {
-      "body_md": "## Choosing the Right Tier\nThe line between the two tiers is a design decision:\n\n- **`fail`** — the caller might want to do something about it. `age = 200` is *data you can react to*.\n- **`panic`** — continuing would be lying. `age = -5` in a system that reads ages from a validated profile isn't a \"condition\", it's a broken invariant. Panic aborts immediately; there is no catch.\n\n`assert(cond, msg);` is panic with intent: a **contract check** at the top of a function. It prints nothing on success and aborts with `Runtime panic: <msg>` on failure — which also makes it the hidden-test mechanism the learning app itself uses.\n\n```\nfx check_age(int age) -> int?:\n    if age > 150:\n        fail \"age out of range\";      # recoverable: caller may retry\n    end:\n    ret age;\nend:\n\nprint check_age(30) ?? -1;            # 30\nprint check_age(200) ?? -1;           # -1\n```\n\nThis exercise needs the real compiler — run it with `gary run --deny all age.gary`.\n\n### Your task\nWrite `check_age` as above (with its `fail` guard) so the program prints exactly:\n\n```\n30\n-1\n```\n\nFor extra credit, add `assert(age >= 0, \"negative age is a bug\");` as the FIRST line of the function — the contract for the truly impossible case.",
+      "body_md": "## Choosing the Right Tier\nThe line between the two tiers is a design decision:\n\n- **`fail`** — the caller might want to do something about it. `age = 200` is *data you can react to*.\n- **`panic`** — continuing would be lying. `age = -5` in a system that reads ages from a validated profile isn't a \"condition\", it's a broken invariant. Panic aborts immediately; there is no catch.\n\n`assert(cond, msg);` is panic with intent: a **contract check** at the top of a function. It prints nothing on success and aborts with `Runtime panic: <msg>` on failure — which also makes it the hidden-test mechanism the learning app itself uses.\n\n```\nfx check_age(int age) -> int?:\n    if age > 150:\n        fail \"age out of range\";      # recoverable: caller may retry\n    end:\n    ret age;\nend:\n\nprint check_age(30) ?? -1;            # 30\nprint check_age(200) ?? -1;           # -1\n```\n\n### Your task\nWrite `check_age` as above (with its `fail` guard) so the program prints exactly:\n\n```\n30\n-1\n```\n\nFor extra credit, add `assert(age >= 0, \"negative age is a bug\");` as the FIRST line of the function — the contract for the truly impossible case.\n\nTwo-tier errors work in the browser sandbox too — try it right here.",
       "expected_stdout": "30\n-1",
       "flags": [
         "--deny",
@@ -1950,6 +2018,11 @@
       "id": "075",
       "module": 8,
       "module_title": "Errors & Robustness",
+      "playground": true,
+      "requires": [
+        "fail",
+        "call:assert"
+      ],
       "solution_code": "fx check_age(int age) -> int?:\n    assert(age >= 0, \"negative age is a bug\");\n    if age > 150:\n        fail \"age out of range\";\n    end:\n    ret age;\nend:\n\nprint check_age(30) ?? -1;\nprint check_age(200) ?? -1;\n",
       "starter_code": "# 1. Write fx check_age(int age) -> int?:\n#    - first line: assert(age >= 0, \"negative age is a bug\");  <- contract\n#    - if age > 150: fail \"age out of range\";                   <- recoverable\n#    - ret age\n# 2. Print check_age(30) ?? -1   -> 30\n# 3. Print check_age(200) ?? -1  -> -1\n",
       "title": "panic vs fail & assert",
@@ -2417,7 +2490,7 @@
       "type": "visual"
     },
     {
-      "body_md": "## Standing on the Standard Library\nTwo import styles:\n\n- **`import math;`** — namespaced access: `math.sqrt(16.0)`, `math.PI`.\n- **`from math import sqrt;`** — pull a symbol in directly: `sqrt(16.0)`.\n\nThe `math` module is pure computation — always safe, even under `--deny all`: `sqrt sin cos abs floor ceil pow min max clamp lerp` and the constant `PI`.\n\n```\nfrom math import sqrt;\nimport math;\n\nprint sqrt(16.0);          # 4.0\nprint math.floor(3.7);     # 3.0\nprint math.PI > 3.14;      # true\n```\n\nThis exercise needs the real compiler (the browser sandbox has no imports) — run it with `gary run --deny all mathdemo.gary`.\n\n### Your task\nUse both import styles to produce exactly:\n\n```\n4.0\n3.0\ntrue\n```",
+      "body_md": "## Standing on the Standard Library\nTwo import styles:\n\n- **`import math;`** — namespaced access: `math.sqrt(16.0)`, `math.PI`.\n- **`from math import sqrt;`** — pull a symbol in directly: `sqrt(16.0)`.\n\nThe `math` module is pure computation — always safe, even under `--deny all`: `sqrt sin cos abs floor ceil pow min max clamp lerp` and the constant `PI`.\n\n```\nfrom math import sqrt;\nimport math;\n\nprint sqrt(16.0);          # 4.0\nprint math.floor(3.7);     # 3.0\nprint math.PI > 3.14;      # true\n```\n\n### Your task\nUse both import styles to produce exactly:\n\n```\n4.0\n3.0\ntrue\n```\n\nImports work in the browser sandbox too — try it right here.",
       "expected_stdout": "4.0\n3.0\ntrue",
       "flags": [
         "--deny",
@@ -2431,13 +2504,17 @@
       "id": "092",
       "module": 10,
       "module_title": "Modules & Capabilities",
+      "playground": true,
+      "requires": [
+        "import"
+      ],
       "solution_code": "from math import sqrt;\nimport math;\n\nprint sqrt(16.0);\nprint math.floor(3.7);\nprint math.PI > 3.14;\n",
       "starter_code": "# 1. Import sqrt directly from math AND import the math module.\n# 2. Print sqrt(16.0), math.floor(3.7), and whether math.PI > 3.14.\n",
       "title": "import, from … import & math",
       "type": "code"
     },
     {
-      "body_md": "## Randomness, Tamed\n`import rand;` gives you:\n\n- **`rand.seed(n)`** — fix the generator's starting state\n- **`rand.int(lo, hi)`** — an integer in the inclusive range `[lo, hi]`\n- **`rand.float()`** — a float in `[0.0, 1.0)`\n\nTwo professional habits: **always seed** (reproducible runs during development), and **trust the bounds** — `rand.int(5, 5)` can only ever return 5, which makes it perfect for testing:\n\n```\nimport rand;\n\nrand.seed(7);\nprint rand.int(5, 5);               # 5 — lo == hi is not a bug, it's a guarantee\nroll = rand.int(1, 6);\nprint roll >= 1 and roll <= 6;      # true — bounds are inclusive\nprint rand.float() < 1.0;           # true — float() never reaches 1.0\n```\n\nThis exercise needs the real compiler — run it with `gary run --deny all randdemo.gary`.\n\n### Your task\nSeed with 7, then print exactly:\n\n```\n5\ntrue\ntrue\n```\n\nA locked die, a bounds check, and the float guarantee.",
+      "body_md": "## Randomness, Tamed\n`import rand;` gives you:\n\n- **`rand.seed(n)`** — fix the generator's starting state\n- **`rand.int(lo, hi)`** — an integer in the inclusive range `[lo, hi]`\n- **`rand.float()`** — a float in `[0.0, 1.0)`\n\nTwo professional habits: **always seed** (reproducible runs during development), and **trust the bounds** — `rand.int(5, 5)` can only ever return 5, which makes it perfect for testing:\n\n```\nimport rand;\n\nrand.seed(7);\nprint rand.int(5, 5);               # 5 — lo == hi is not a bug, it's a guarantee\nroll = rand.int(1, 6);\nprint roll >= 1 and roll <= 6;      # true — bounds are inclusive\nprint rand.float() < 1.0;           # true — float() never reaches 1.0\n```\n\n### Your task\nSeed with 7, then print exactly:\n\n```\n5\ntrue\ntrue\n```\n\nA locked die, a bounds check, and the float guarantee.\n\nImports work in the browser sandbox too — try it right here.",
       "expected_stdout": "5\ntrue\ntrue",
       "flags": [
         "--deny",
@@ -2451,13 +2528,17 @@
       "id": "093",
       "module": 10,
       "module_title": "Modules & Capabilities",
+      "playground": true,
+      "requires": [
+        "import"
+      ],
       "solution_code": "import rand;\n\nrand.seed(7);\nprint rand.int(5, 5);\nroll = rand.int(1, 6);\nprint roll >= 1 and roll <= 6;\nprint rand.float() < 1.0;\n",
       "starter_code": "# 1. Import rand and seed it with 7.\n# 2. Print rand.int(5, 5)                       -> 5\n# 3. Roll rand.int(1, 6) and print whether it is within 1..=6  -> true\n# 4. Print whether rand.float() is below 1.0    -> true\n",
       "title": "rand: Seeds & Bounds",
       "type": "code"
     },
     {
-      "body_md": "## Capability-Gated File I/O\n`import fs;` opens file access — but `fs` is a **capability**: a program may only use it if the sandbox hasn't denied it. Plain `--deny all` blocks fs, so this lesson runs with a softer sandbox (fs allowed, everything else denied).\n\nEvery fs operation is fallible (disks fail), so writes/removes return `-> ?` and reads return `str?` — handle them:\n\n```\nimport fs;\n\ntry:\n    fs.write(\"gary_learn_probe.txt\", \"roundtrip\");\ncatch e:\n    print f\"write failed: {e}\";\nend:\nprint fs.exists(\"gary_learn_probe.txt\");        # true\nprint fs.read(\"gary_learn_probe.txt\") ?? \"missing\";  # roundtrip\nfs.remove(\"gary_learn_probe.txt\") ?? 0;\nprint fs.exists(\"gary_learn_probe.txt\");        # false\n```\n\nOutput:\n\n```\ntrue\nroundtrip\nfalse\n```\n\nNote the cleanup — programs that write should remove. This exercise needs the real compiler with fs allowed:\n\n`gary run --deny ffi,py,rust,gpu,window,sys fsdemo.gary`\n\n### Your task\nRun the exact block above so the program prints:\n\n```\ntrue\nroundtrip\nfalse\n```",
+      "body_md": "## Capability-Gated File I/O\n`import fs;` opens file access — but `fs` is a **capability**: a program may only use it if the sandbox hasn't denied it. Plain `--deny all` blocks fs, so this lesson runs with a softer sandbox (fs allowed, everything else denied).\n\nEvery fs operation is fallible (disks fail), so writes/removes return `-> ?` and reads return `str?` — handle them:\n\n```\nimport fs;\n\ntry:\n    fs.write(\"gary_learn_probe.txt\", \"roundtrip\");\ncatch e:\n    print f\"write failed: {e}\";\nend:\nprint fs.exists(\"gary_learn_probe.txt\");        # true\nprint fs.read(\"gary_learn_probe.txt\") ?? \"missing\";  # roundtrip\nfs.remove(\"gary_learn_probe.txt\") ?? 0;\nprint fs.exists(\"gary_learn_probe.txt\");        # false\n```\n\nOutput:\n\n```\ntrue\nroundtrip\nfalse\n```\n\nNote the cleanup — programs that write should remove. `gary run --deny ffi,py,rust,gpu,window,sys fsdemo.gary`\n\n### Your task\nRun the exact block above so the program prints:\n\n```\ntrue\nroundtrip\nfalse\n```\n\nThe sandbox has a virtual fs — try it right here.",
       "expected_stdout": "true\nroundtrip\nfalse",
       "flags": [
         "--deny",
@@ -2471,13 +2552,17 @@
       "id": "094",
       "module": 10,
       "module_title": "Modules & Capabilities",
+      "playground": true,
+      "requires": [
+        "import"
+      ],
       "solution_code": "import fs;\n\ntry:\n    fs.write(\"gary_learn_probe.txt\", \"roundtrip\");\ncatch e:\n    print f\"write failed: {e}\";\nend:\nprint fs.exists(\"gary_learn_probe.txt\");\nprint fs.read(\"gary_learn_probe.txt\") ?? \"missing\";\nfs.remove(\"gary_learn_probe.txt\") ?? 0;\nprint fs.exists(\"gary_learn_probe.txt\");\n",
       "starter_code": "# 1. Import fs.\n# 2. In a try:/catch e: block, write \"roundtrip\" to gary_learn_probe.txt.\n# 3. Print whether the file exists (true).\n# 4. Print its contents via fs.read with a ?? \"missing\" fallback.\n# 5. Remove the file (?? 0 fallback), then print exists again (false).\n",
       "title": "fs: Reading & Writing Files",
       "type": "code"
     },
     {
-      "body_md": "## Talking to the Host\n`import sys;` (capability `sys` — allowed here, everything else denied) exposes the host environment:\n\n- **`sys.platform()`** — `\"windows\"`, `\"linux\"`, or `\"macos\"`\n- **`sys.cwd()`** — current working directory\n- **`sys.args()`** — the program's command-line arguments\n- **`sys.exit(code)`** — end the process with an exit code\n\nThe self-report pattern works on ANY machine without hardcoding values — compare a value to itself and check non-emptiness:\n\n```\nimport sys;\n\nprint \"running\";\nplat = sys.platform();\nprint plat == plat;             # true on every OS\nprint sys.cwd().len() > 0;      # true — we always have a working directory\nsys.exit(0);                    # exit code 0 = success\nprint \"unreachable\";            # never printed\n```\n\nOutput:\n\n```\nrunning\ntrue\ntrue\n```\n\nThis exercise needs the real compiler with sys allowed:\n\n`gary run --deny ffi,py,rust,gpu,window sysdemo.gary`\n\n### Your task\nRun the block above — three lines, then a clean exit. The `unreachable` line must never appear (that's what `sys.exit(0)` is for).",
+      "body_md": "## Talking to the Host\n`import sys;` (capability `sys` — allowed here, everything else denied) exposes the host environment:\n\n- **`sys.platform()`** — `\"windows\"`, `\"linux\"`, or `\"macos\"`\n- **`sys.cwd()`** — current working directory\n- **`sys.args()`** — the program's command-line arguments\n- **`sys.exit(code)`** — end the process with an exit code\n\nThe self-report pattern works on ANY machine without hardcoding values — compare a value to itself and check non-emptiness:\n\n```\nimport sys;\n\nprint \"running\";\nplat = sys.platform();\nprint plat == plat;             # true on every OS\nprint sys.cwd().len() > 0;      # true — we always have a working directory\nsys.exit(0);                    # exit code 0 = success\nprint \"unreachable\";            # never printed\n```\n\nOutput:\n\n```\nrunning\ntrue\ntrue\n```\n\n`gary run --deny ffi,py,rust,gpu,window sysdemo.gary`\n\n### Your task\nRun the block above — three lines, then a clean exit. The `unreachable` line must never appear (that's what `sys.exit(0)` is for).\n\nThe sys module works in the browser sandbox too — try it right here.",
       "expected_stdout": "running\ntrue\ntrue",
       "flags": [
         "--deny",
@@ -2491,13 +2576,17 @@
       "id": "095",
       "module": 10,
       "module_title": "Modules & Capabilities",
+      "playground": true,
+      "requires": [
+        "import"
+      ],
       "solution_code": "import sys;\n\nprint \"running\";\nplat = sys.platform();\nprint plat == plat;\nprint sys.cwd().len() > 0;\nsys.exit(0);\nprint \"unreachable\";\n",
       "starter_code": "# 1. Import sys.\n# 2. Print \"running\".\n# 3. Store sys.platform() in 'plat' and print whether plat == plat (true).\n# 4. Print whether sys.cwd().len() > 0 (true).\n# 5. sys.exit(0) — the final \"unreachable\" line must never print.\n",
       "title": "sys: Platform, cwd & exit",
       "type": "code"
     },
     {
-      "body_md": "## Work-Stealing Parallelism\n`spawn fxname(args)` schedules a function call on Gary's sharded work-stealing thread pool and hands back a **`Task[T]`** handle. `.join()` waits for and returns the result. Tasks collect into lists like any value:\n\n```\nfx fib(int n) -> int:\n    if n <= 1:\n        ret n;\n    end:\n    ret fib(n - 1) + fib(n - 2);\nend:\n\nfx main():\n    tasks: [Task[int]] = [];\n    tasks.push(spawn fib(18));\n    tasks.push(spawn fib(18));\n\n    total = 0;\n    for t in tasks:\n        total = total + t.join();\n    end:\n    print total;      # 2584 + 2584 = 5168\nend:\n```\n\nTwo recursive fibonaccis run on different cores simultaneously. Compile-time safety: functions with `inout` parameters or fallible (`-> T?`) returns cannot be spawned — no data races, no unhandled cross-thread failures.\n\nThis exercise needs the real compiler — run it with `gary run --deny all parallel.gary`.\n\n### Your task\nSpawn two `fib(18)` tasks, join them into a sum, and print exactly:\n\n```\n5168\n```",
+      "body_md": "## Work-Stealing Parallelism\n`spawn fxname(args)` schedules a function call on Gary's sharded work-stealing thread pool and hands back a **`Task[T]`** handle. `.join()` waits for and returns the result. Tasks collect into lists like any value:\n\n```\nfx fib(int n) -> int:\n    if n <= 1:\n        ret n;\n    end:\n    ret fib(n - 1) + fib(n - 2);\nend:\n\nfx main():\n    tasks: [Task[int]] = [];\n    tasks.push(spawn fib(18));\n    tasks.push(spawn fib(18));\n\n    total = 0;\n    for t in tasks:\n        total = total + t.join();\n    end:\n    print total;      # 2584 + 2584 = 5168\nend:\n```\n\nTwo recursive fibonaccis run on different cores simultaneously. Compile-time safety: functions with `inout` parameters or fallible (`-> T?`) returns cannot be spawned — no data races, no unhandled cross-thread failures.\n\n### Your task\nSpawn two `fib(18)` tasks, join them into a sum, and print exactly:\n\n```\n5168\n```\n\nspawn works in the browser sandbox too (tasks complete immediately) — try it right here.",
       "expected_stdout": "5168",
       "flags": [
         "--deny",
@@ -2511,13 +2600,17 @@
       "id": "096",
       "module": 10,
       "module_title": "Modules & Capabilities",
+      "playground": true,
+      "requires": [
+        "spawn"
+      ],
       "solution_code": "fx fib(int n) -> int:\n    if n <= 1:\n        ret n;\n    end:\n    ret fib(n - 1) + fib(n - 2);\nend:\n\nfx main():\n    tasks: [Task[int]] = [];\n    tasks.push(spawn fib(18));\n    tasks.push(spawn fib(18));\n\n    total = 0;\n    for t in tasks:\n        total = total + t.join();\n    end:\n    print total;\nend:\n",
       "starter_code": "# 1. Write fx fib(int n) -> int (recursive, base case n <= 1).\n# 2. In fx main(): build tasks: [Task[int]] = [], spawn TWO fib(18) tasks,\n#    then sum their .join() results into 'total' and print it (5168).\n",
       "title": "spawn & Task[T]: All the Cores",
       "type": "code"
     },
     {
-      "body_md": "## SIMD Without Intrinsics\n`f32x4` packs four 32-bit floats into a single hardware SSE/AVX register. Arithmetic on it is VECTORIZED — one instruction, four lanes:\n\n```\nv = f32x4(1.0, 2.0, 3.0, 4.0);\nw = f32x4(1.0, 1.0, 1.0, 1.0);\n\nr = v + w;        # all four lanes added in one instruction\nprint r.x;        # 2.0  — lane access with .x .y .z .w\nprint r.sum();    # 14.0 — horizontal sum of all lanes\n```\n\nLane accessors: `.x .y .z .w`. Reductions: `.sum()`, `.dot(other)`; math: `.sqrt()`, `.min(o)`, `.max(o)`. A splat constructor `f32x4(scalar)` fills all four lanes with one value — the bread and butter of physics loops.\n\nThis exercise needs the real compiler — run it with `gary run --deny all simd.gary`.\n\n### Your task\nAdd the two vectors and print `r.x` and `r.sum()`:\n\n```\n2.0\n14.0\n```",
+      "body_md": "## SIMD Without Intrinsics\n`f32x4` packs four 32-bit floats into a single hardware SSE/AVX register. Arithmetic on it is VECTORIZED — one instruction, four lanes:\n\n```\nv = f32x4(1.0, 2.0, 3.0, 4.0);\nw = f32x4(1.0, 1.0, 1.0, 1.0);\n\nr = v + w;        # all four lanes added in one instruction\nprint r.x;        # 2.0  — lane access with .x .y .z .w\nprint r.sum();    # 14.0 — horizontal sum of all lanes\n```\n\nLane accessors: `.x .y .z .w`. Reductions: `.sum()`, `.dot(other)`; math: `.sqrt()`, `.min(o)`, `.max(o)`. A splat constructor `f32x4(scalar)` fills all four lanes with one value — the bread and butter of physics loops.\n\n### Your task\nAdd the two vectors and print `r.x` and `r.sum()`:\n\n```\n2.0\n14.0\n```\n\nf32x4 works in the browser sandbox too — try it right here.",
       "expected_stdout": "2.0\n14.0",
       "flags": [
         "--deny",
@@ -2531,6 +2624,10 @@
       "id": "097",
       "module": 10,
       "module_title": "Modules & Capabilities",
+      "playground": true,
+      "requires": [
+        "f32x4"
+      ],
       "solution_code": "v = f32x4(1.0, 2.0, 3.0, 4.0);\nw = f32x4(1.0, 1.0, 1.0, 1.0);\n\nr = v + w;\nprint r.x;\nprint r.sum();\n",
       "starter_code": "# 1. Build v = f32x4(1.0, 2.0, 3.0, 4.0) and w = f32x4(1.0, 1.0, 1.0, 1.0).\n# 2. Add them into r, then print r.x and r.sum().\n",
       "title": "f32x4: Four Numbers, One Register",

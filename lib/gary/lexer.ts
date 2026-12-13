@@ -18,16 +18,17 @@ export const KEYWORDS = new Set([
   "imut", "remut", "and", "or", "not", "true", "false",
   "struct", "value", "arena", "end", "self",
   "fail", "err", "panic", "try", "match", "import", "from", "pub", "deny", "with",
+  "enum", "case", "catch", "spawn",
 ]);
 
 export const TYPE_WORDS = new Set([
   "int", "i64", "i32", "u8", "float", "f64", "f32", "bool", "str", "list",
 ]);
 
-export const OPS = ["..=", "..", "->", "==", "!=", "<=", ">=", "&&", "||", "??"];
+export const OPS = ["..=", "..", "->", "==", "!=", "<=", ">=", "&&", "||", "??", "<<", ">>"];
 // operators and punctuation get different token kinds so the parser can tell
 // `x = 1` (op) from a block colon (punc)
-const SINGLE_OPS = "+-*/%<>=!";
+const SINGLE_OPS = "+-*/%<>=!&|^";
 const SINGLE_PUNCS = ":;,.()[]{}?";
 
 export class GaryLexError extends Error {

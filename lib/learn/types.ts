@@ -21,6 +21,7 @@ export interface Lesson {
   starter_code?: string;
   solution_code?: string;
   playground?: boolean;
+  requires?: string[];
   flags?: string[];
 }
 
