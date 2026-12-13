@@ -29,6 +29,11 @@ function visitExpr(e: Ast, f: Features): void {
       visitExpr(e.l, f);
       visitExpr(e.r, f);
       return;
+    case "nullish":
+      f.add("nullish");
+      visitExpr(e.l, f);
+      visitExpr(e.r, f);
+      return;
     case "un": visitExpr(e.x, f); return;
     case "tryexpr": f.add("tryexpr"); visitExpr(e.x, f); return;
     case "trypost": f.add("tryexpr"); f.add("trypost"); visitExpr(e.x, f); return;
