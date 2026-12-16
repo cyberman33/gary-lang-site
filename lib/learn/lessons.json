@@ -55,6 +55,10 @@
       "id": "003",
       "module": 1,
       "module_title": "First Steps",
+      "playground": true,
+      "requires": [
+        "fxmain"
+      ],
       "solution_code": "fx main():\r\n    print \"Hello, Gary!\";\r\nend:\r\n",
       "starter_code": "# Print exactly: Hello, Gary!\nfx main():\n    print \"Replace this line\";\nend:\n",
       "title": "Your First Gary Program",
@@ -987,6 +991,10 @@
       "id": "037",
       "module": 4,
       "module_title": "Functions",
+      "playground": true,
+      "requires": [
+        "inout"
+      ],
       "solution_code": "fx apply_damage(inout int hp, int dmg):\n    hp = hp - dmg;\nend:\n\nhealth = 100;\n\napply_damage(health, 25);\nprint health;\napply_damage(health, 30);\nprint health;\n",
       "starter_code": "health = 100;\n\n# Write apply_damage(inout hp, dmg) here so the hits land on 'health':\napply_damage(health, 25);\nprint health;\napply_damage(health, 30);\nprint health;\n",
       "title": "inout: Explicit In-Place Mutation",
@@ -2043,6 +2051,12 @@
       "id": "076",
       "module": 8,
       "module_title": "Errors & Robustness",
+      "playground": true,
+      "requires": [
+        "fail",
+        "trypost",
+        "nullish"
+      ],
       "solution_code": "fx validate(int a, int b) -> int?:\n    if b == 0:\n        fail \"zero divisor\";\n    end:\n    if a < 0:\n        fail \"negative dividend\";\n    end:\n    ret a;\nend:\n\nfx ratio_times_ten(int a, int b) -> int?:\n    base = validate(a, b)?;\n    ret base / b * 10;\nend:\n\nprint ratio_times_ten(30, 3) ?? -1;\nprint ratio_times_ten(30, 0) ?? -1;\nprint ratio_times_ten(-6, 2) ?? -1;\n",
       "starter_code": "# 1. fx validate(int a, int b) -> int? — fail on b == 0 and on a < 0.\n# 2. fx ratio_times_ten(int a, int b) -> int? — propagate validate with ?,\n#    then ret base / b * 10.\n# 3. Print all three calls with ?? -1 fallbacks:\n#    (30, 3) -> 100, (30, 0) -> -1, (-6, 2) -> -1\n",
       "title": "Multi-Step Fallible Pipelines",
@@ -2063,6 +2077,12 @@
       "id": "077",
       "module": 8,
       "module_title": "Errors & Robustness",
+      "playground": true,
+      "requires": [
+        "fail",
+        "nullish",
+        "method:contains"
+      ],
       "solution_code": "fx check_username(str name) -> str?:\n    if name.len() < 3:\n        fail \"too short\";\n    end:\n    if name.contains(\" \"):\n        fail \"no spaces allowed\";\n    end:\n    ret name;\nend:\n\nprint check_username(\"ada\") ?? \"rejected\";\nprint check_username(\"ab\") ?? \"rejected\";\nprint check_username(\"bad name\") ?? \"rejected\";\n",
       "starter_code": "# 1. Write fx check_username(str name) -> str?:\n#    - fail \"too short\" when name.len() < 3\n#    - fail \"no spaces allowed\" when the name contains a space\n#    - otherwise ret name\n# 2. Print all three calls with ?? \"rejected\" fallbacks.\n",
       "title": "Mini-Project: Defensive Validator",
@@ -2083,6 +2103,12 @@
       "id": "078",
       "module": 8,
       "module_title": "Errors & Robustness",
+      "playground": true,
+      "requires": [
+        "trycatch",
+        "tryexpr",
+        "fail"
+      ],
       "solution_code": "fx safe_div(int a, int b) -> int?:\n    if b == 0:\n        fail \"division by zero\";\n    end:\n    ret a / b;\nend:\n\ntry:\n    v = try safe_div(9, 0);\n    print f\"ok: {v}\";\ncatch e:\n    if e == \"division by zero\":\n        print \"math error\";\n    else:\n        print f\"other: {e}\";\n    end:\nend:\n\ntry:\n    w = try safe_div(9, 3);\n    print f\"ok: {w}\";\ncatch e:\n    print f\"other: {e}\";\nend:\n",
       "starter_code": "# 1. Write fx safe_div(int a, int b) -> int? (fail on b == 0).\n# 2. try/catch around safe_div(9, 0): on the \"division by zero\" error\n#    print \"math error\", otherwise print f\"other: {e}\".\n# 3. try/catch around safe_div(9, 3): print f\"ok: {v}\" on success.\n",
       "title": "Catch, Inspect, Branch",
@@ -2389,6 +2415,11 @@
       "id": "088",
       "module": 9,
       "module_title": "Memory & Performance",
+      "playground": true,
+      "requires": [
+        "import:time",
+        "for"
+      ],
       "solution_code": "import time;\n\nt0 = time.now_ms();\n\ntotal = 0;\nfor i in range(100000):\n    total = total + i;\nend:\n\nt1 = time.now_ms();\nprint t1 >= t0;\nprint total;\n",
       "starter_code": "# 1. Import the time module.\n# 2. Capture t0 before this loop and t1 after it.\n# 3. Print t1 >= t0 (true) and then total (4999950000).\ntotal = 0;\nfor i in range(100000):\n    total = total + i;\nend:\n",
       "title": "Stopwatch: time.now_ms()",
@@ -2657,6 +2688,12 @@
       "id": "099",
       "module": 10,
       "module_title": "Modules & Capabilities",
+      "playground": true,
+      "requires": [
+        "enumdecl",
+        "match",
+        "while"
+      ],
       "solution_code": "enum Category:\n    One;\n    Prime;\n    Composite;\nend:\n\nfx classify(int n) -> Category:\n    if n == 1:\n        ret Category.One;\n    end:\n    d = 2;\n    while d * d <= n:\n        if n % d == 0:\n            ret Category.Composite;\n        end:\n        d = d + 1;\n    end:\n    ret Category.Prime;\nend:\n\nfx describe(Category c) -> str:\n    match c:\n        case Category.One:\n            ret \"one\";\n        case Category.Prime:\n            ret \"prime\";\n        case Category.Composite:\n            ret \"composite\";\n    end:\nend:\n\nfor n in 1..=10:\n    print f\"{n}: {describe(classify(n))}\";\nend:\n",
       "starter_code": "# 1. enum Category: One; Prime; Composite;\n# 2. fx classify(int n) -> Category — One for 1, Composite when any\n#    divisor d (2, 3, ...) with d * d <= n divides n, else Prime.\n# 3. fx describe(Category c) -> str — \"one\" / \"prime\" / \"composite\".\n# 4. Loop n in 1..=10 printing f\"{n}: {describe(classify(n))}\".\n",
       "title": "Capstone: Prime Classifier",

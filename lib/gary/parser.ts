@@ -19,7 +19,7 @@ export interface GaryType {
   size?: number;
 }
 
-export interface Param { name: string; type: GaryType | null; def: Ast | null }
+export interface Param { name: string; type: GaryType | null; def: Ast | null; inout?: boolean }
 export interface Field { name: string; type: GaryType; isImut: boolean; def: Ast | null }
 export interface FuncDef {
   name: string;
@@ -420,18 +420,27 @@ class Parser {
       this.pos++;
       return { name: "self", type: null, def: null };
     }
+    let inout = false;
+    let t2 = t;
+    if (t.k === "kw" && t.v === "inout") {
+      // `inout T name` — explicit in-place mutation; the demo shares the
+      // caller's variable cell so assignments inside the callee are visible.
+      this.pos++;
+      inout = true;
+      t2 = this.peek()!;
+    }
     // typed params use C-style order: `int x` — any identifier followed by an identifier
-    if (t.k === "id" && this.isId(1)) {
+    if (t2.k === "id" && this.isId(1)) {
       const type = this.parseType();
       const name = this.expectId("a parameter name");
       let def: Ast | null = null;
       if (this.eatOp("=")) def = this.parseExpr();
-      return { name, type, def };
+      return { name, type, def, inout };
     }
     const name = this.expectId("a parameter name");
     let def: Ast | null = null;
     if (this.eatOp("=")) def = this.parseExpr();
-    return { name, type: null, def };
+    return { name, type: null, def, inout };
   }
 
   parseStruct(): Stmt {

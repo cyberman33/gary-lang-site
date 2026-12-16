@@ -18,6 +18,10 @@ const REQ_LABELS: Record<string, string> = {
   "tryexpr": "a try-expression", "trypost": "? error propagation",
   "fxmain": "an fx main(): entry point", "import": "an import statement",
   "spawn": "spawn", "f32x4": "f32x4", "assert": "assert()",
+  "inout": "an inout parameter", "while": "a while loop",
+  "method:contains": ".contains()", "method:len": ".len()",
+  "import:time": "import time", "import:math": "import math",
+  "import:rand": "import rand", "import:fs": "import fs", "import:sys": "import sys",
 };
 
 function missingRequiresIn(requires: string[], code: string): string[] {

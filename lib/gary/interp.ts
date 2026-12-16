@@ -265,7 +265,7 @@ export class Interp {
       }
       case "import": {
         const name = st.name!;
-        if (!["math", "rand", "fs", "sys", "thread"].includes(name)) {
+        if (!["math", "rand", "fs", "sys", "thread", "time"].includes(name)) {
           throw new GaryError("demo", `import '${name}' is not available in this demo (user modules need the real compiler)`, st.line);
         }
         env.declare(name, { v: { t: "module", name }, imut: true });
@@ -274,7 +274,7 @@ export class Interp {
       case "fromimport": {
         const name = st.name!;
         const item = st.item!;
-        if (!["math", "rand", "fs", "sys", "thread"].includes(name)) {
+        if (!["math", "rand", "fs", "sys", "thread", "time"].includes(name)) {
           throw new GaryError("demo", `import '${name}' is not available in this demo (user modules need the real compiler)`, st.line);
         }
         if (name === "math" && item === "PI") {
@@ -722,13 +722,13 @@ export class Interp {
       }
 
       const named = new Map<string, Arg>();
-      const pos: GaryValue[] = [];
+      const pos: Arg[] = [];
       for (const a of args) {
         if (a.name) {
           if (named.has(a.name)) throw new GaryError("runtime", `duplicate named argument '${a.name}'`, fn.line);
           named.set(a.name, a);
         } else {
-          pos.push(this.eval(a.expr, env));
+          pos.push(a);
         }
       }
       if (pos.length > params.length) {
@@ -738,8 +738,24 @@ export class Interp {
       for (let i = 0; i < params.length; i++) {
         const p = params[i];
         let v: GaryValue;
+        if (p.inout) {
+          // Explicit in-place mutation: share the caller's variable cell so
+          // assignments inside the callee are visible after the call returns.
+          const argExpr = i < pos.length ? pos[i].expr : named.get(p.name)?.expr;
+          named.delete(p.name);
+          if (!argExpr || argExpr.e !== "var") {
+            throw new GaryError("runtime", `inout parameter '${p.name}' needs a variable argument`, fn.line);
+          }
+          const cell = env.find(argExpr.name);
+          if (!cell) {
+            throw new GaryError("runtime", `undefined variable '${argExpr.name}'`, fn.line);
+          }
+          if (p.type) this.checkType(p.type, cell.v, fn.line, `parameter '${p.name}'`);
+          callEnv.declare(p.name, cell);
+          continue;
+        }
         if (i < pos.length) {
-          v = pos[i];
+          v = this.eval(pos[i].expr, env);
         } else if (named.has(p.name)) {
           v = this.eval(named.get(p.name)!.expr, env);
           named.delete(p.name);
@@ -992,6 +1008,9 @@ export class Interp {
     };
     const f = (r: number): GaryValue => ({ t: "float", v: r });
     switch (`${mod}.${name}`) {
+      case "time.now_ms":
+        if (args.length !== 0) throw new GaryError("runtime", "time.now_ms() takes no arguments", line);
+        return { t: "int", v: Date.now() };
       case "math.sqrt": return f(Math.sqrt(num(0)));
       case "math.sin": return f(Math.sin(num(0)));
       case "math.cos": return f(Math.cos(num(0)));

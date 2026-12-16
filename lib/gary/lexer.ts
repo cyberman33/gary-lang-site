@@ -15,7 +15,7 @@ export interface Tok {
 export const KEYWORDS = new Set([
   "print", "if", "elif", "else", "while", "for", "in",
   "fx", "func", "ret", "return", "break", "stop", "continue", "skip",
-  "imut", "remut", "and", "or", "not", "true", "false",
+  "imut", "remut", "inout", "and", "or", "not", "true", "false",
   "struct", "value", "arena", "end", "self",
   "fail", "err", "panic", "try", "match", "import", "from", "pub", "deny", "with",
   "enum", "case", "catch", "spawn",

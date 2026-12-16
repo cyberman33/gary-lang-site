@@ -84,7 +84,10 @@ function visitStmt(st: Stmt, f: Features): void {
       f.add("fxdecl");
       if (st.name === "main") f.add("fxmain");
       if (st.fallible) f.add("fallible_fn");
-      st.params?.forEach((p) => { if (p.def) visitExpr(p.def, f); });
+      st.params?.forEach((p) => {
+        if (p.inout) f.add("inout");
+        if (p.def) visitExpr(p.def, f);
+      });
       visitStmts(st.body ?? [], f);
       return;
     case "struct":
