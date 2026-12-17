@@ -60,7 +60,7 @@ export const RELEASE_ASSETS: { file: string; label: string; note: string }[] = [
   {
     file: "gary-windows-x86_64.exe",
     label: "Windows x64 (raw binary)",
-    note: "JIT out of the box; for the --release C pipeline add a MinGW-w64 gcc to PATH",
+    note: "self-hosted garyc out of the box; add a gcc (e.g. MinGW-w64) on PATH for --release builds",
   },
   {
     file: "SHA256SUMS.txt",

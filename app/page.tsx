@@ -96,7 +96,7 @@ const FEATURES = [
     title: "Compiles to machine code",
     desc: (
       <>
-        A compiler written in Rust emits native x86-64 / ARM64 through Cranelift.{" "}
+        The self-hosted compiler — garyc, written in Gary itself — emits C99 that GCC or TinyCC turns into native code.{" "}
         <Code>gary run</Code> executes in RAM in milliseconds; <Code>gary build</Code>{" "}
         emits standalone executables with no linker and no runtime install.
       </>
@@ -237,17 +237,16 @@ Get-FileHash Gary-${GARY_VERSION}-Setup.exe -Algorithm SHA256
 # Linux / macOS - checks every file against SHA256SUMS.txt
 sha256sum -c SHA256SUMS.txt`;
 
-const FIRST_RUN = `gary run hello.gary             # compile & run in RAM (ms-fast)
+const FIRST_RUN = `gary run hello.gary             # compile & run (ms-fast)
 gary build hello.gary -o hello  # standalone native binary
 gary check hello.gary           # type-check & security-check`;
 
 const CLI: [string, string][] = [
-  ["gary run app.gary", "compile & execute in RAM via the Cranelift JIT — instant feedback"],
+  ["gary run app.gary", "compile to C and run via a tiny C compiler — instant feedback"],
   ["gary run --release app.gary", "pure-C native pipeline: the self-hosted garyc emits C99 and a bundled gcc builds it (Windows: zero setup)"],
-  ["gary run --jit app.gary", "force the Cranelift JIT — --jit --release is release-optimized"],
-  ["gary build app.gary -o app", "fuse the project into one standalone native binary"],
+    ["gary build app.gary -o app", "fuse the project into one standalone native binary"],
   ["gary check app.gary", "type-check & capability security-check without running"],
-  ["gary ir app.gary", "dump the generated Cranelift IR"],
+  ["gary emit-c app.gary", "dump the generated C99 — see exactly what the compiler emits"],
   ["gary new my_game", "scaffold a new project"],
   ["gary test", "discover & run every test_ function"],
   ["gary bench app.gary", "warmup + timed benchmark stats"],
@@ -293,7 +292,7 @@ export default function Home() {
             <p className="mt-6 max-w-xl text-lg leading-relaxed text-mist">
               Gary is a natively compiled, general-purpose language for applications,
               tools, and games. Python-level ergonomics, memory safety without
-              borrow-checker lifetimes, and machine code straight from Cranelift.
+              borrow-checker lifetimes, and native machine code built from emitted C99.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <a

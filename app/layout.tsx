@@ -21,7 +21,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE_ORIGIN),
   title: "Gary — Python ergonomics, native speed, zero GC pauses",
   description:
-    "Gary is a natively compiled, general-purpose programming language for apps, tools, and games. Python-level ergonomics, memory safety without borrow-checker lifetimes, and zero garbage-collection pauses — compiled straight to machine code with Cranelift.",
+    "Gary is a natively compiled, general-purpose programming language for apps, tools, and games. Python-level ergonomics, memory safety without borrow-checker lifetimes, and zero garbage-collection pauses — a self-hosted compiler that emits C99 for native machine code.",
   alternates: {
     canonical: "/",
   },
