@@ -4,10 +4,10 @@
 
 export const GITHUB_URL = "https://github.com/cyberman33/gary-lang-site";
 
-export const GARY_VERSION = "1.0.0";
+export const GARY_VERSION = "1.1.0";
 
-// Kept in sync with gary-lang's tests/integration.rs (141 #[test]s).
-export const TEST_COUNT = 141;
+// Pure-Gary test functions: selfhost suites + compiler tests + both game suites.
+export const TEST_COUNT = 228;
 
 export const COPYRIGHT_YEAR = 2026;
 
