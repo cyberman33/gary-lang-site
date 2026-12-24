@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { runGaryDemo } from "../lib/gary/demo.ts";
 import { collectFeatures } from "../lib/gary/strict.ts";
 import { EXAMPLES, STRUCT_EXAMPLE } from "../lib/gary/examples.ts";
+import { RECIPES } from "../lib/gary/recipes.ts";
 
 const all = [...EXAMPLES, STRUCT_EXAMPLE];
 let failures = 0;
@@ -68,6 +69,47 @@ for (const src of ['fail "boom";', 'import math;']) {
   const lines = runGaryDemo(src);
   console.log(`reject -> ${lines.map((l) => l.text).join(" ")}`);
 }
+
+// ---- friendly recipes (hero demo, path cards, playground presets) ----
+const recipeOut = (id: string) =>
+  runGaryDemo(RECIPES.find((r) => r.id === id)!.code)
+    .filter((l) => l.type === "out")
+    .map((l) => l.text);
+console.log("\n=== recipes ===");
+for (const r of RECIPES) {
+  const lines = runGaryDemo(r.code);
+  for (const l of lines) console.log(`  [${r.id}] ${l.type === "err" ? "[ERR] " : ""}${l.text}`);
+  if (lines.some((l) => l.type === "err")) failures++;
+}
+expect("recipe hello", recipeOut("hello"), [
+  "Hello, new friend!",
+  "Welcome to coding, Gary!",
+  "You just ran real code.",
+]);
+expect("recipe dice", recipeOut("dice"), [
+  "First die: 1",
+  "Second die: 4",
+  "Total: 5",
+]);
+expect("recipe hero", recipeOut("hero"), [
+  "Power up! Pixel now has 120 HP.",
+  "Power up! Pixel now has 150 HP.",
+]);
+expect("recipe countdown", recipeOut("countdown"), [
+  "5...",
+  "4...",
+  "3...",
+  "2...",
+  "1...",
+  "Lift off!",
+]);
+expect("recipe pyramid", recipeOut("pyramid"), ["*", "**", "***", "****", "*****"]);
+expect("recipe tip", recipeOut("tip"), [
+  "Bill: $48.0",
+  "Tip: $7.2",
+  "Total: $55.2",
+  "Each person pays: $13.8",
+]);
 
 // ---- curriculum checks (lib/learn/lessons.json, synced from gary-learn) ----
 // Every lesson marked `playground: true` must PARSE its STARTER cleanly and

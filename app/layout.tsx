@@ -19,16 +19,16 @@ const OG_IMAGE = `${SITE_ORIGIN}/og-image.png`;
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_ORIGIN),
-  title: "Gary — Python ergonomics, native speed, zero GC pauses",
+  title: "Gary — a friendly programming language you can try in your browser",
   description:
-    "Gary is a natively compiled, general-purpose programming language for apps, tools, and games. Python-level ergonomics, memory safety without borrow-checker lifetimes, and zero garbage-collection pauses — a self-hosted compiler that emits C99 for native machine code.",
+    "Learn to code by making real things. Gary is an easy-to-read programming language for games, tools and apps — try it free in your browser with no install, then download in one click for Windows or Linux.",
   alternates: {
     canonical: "/",
   },
   openGraph: {
-    title: "Gary — the language that gets out of your way",
+    title: "Gary — write a few lines. Watch something happen.",
     description:
-      "Natively compiled. Python-clean syntax. Memory safety without lifetimes, zero GC pauses, 128-bit SIMD, multi-core tasks, and built-in GPU compute & windowing.",
+      "A friendly programming language for games, tools and apps. Try it free in your browser — no install or experience needed — with 100 free step-by-step lessons.",
     type: "website",
     url: "/",
     siteName: "Gary",
@@ -37,15 +37,15 @@ export const metadata: Metadata = {
         url: OG_IMAGE,
         width: 1200,
         height: 630,
-        alt: "Gary — a natively compiled language with Python-level ergonomics",
+        alt: "Gary — a friendly programming language you can try in your browser",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Gary — the language that gets out of your way",
+    title: "Gary — write a few lines. Watch something happen.",
     description:
-      "Natively compiled. Python-clean syntax. Memory safety without lifetimes, zero GC pauses, SIMD, multi-core tasks, GPU compute & windowing.",
+      "A friendly programming language for games, tools and apps. Try it free in your browser — no install or experience needed.",
     images: [OG_IMAGE],
   },
   icons: {

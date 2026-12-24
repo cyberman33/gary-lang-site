@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { runGaryDemo, type DemoLine } from "@/lib/gary/demo";
 import { highlightGary } from "@/lib/gary/highlight";
 import { collectFeatures } from "@/lib/gary/strict";
@@ -30,6 +31,7 @@ function missingRequiresIn(requires: string[], code: string): string[] {
 }
 
 const PROGRESS_KEY = "gary_site_learn_v1";
+const LAST_LESSON_KEY = "gary_site_learn_last_lesson";
 
 type Progress = Record<string, boolean>;
 
@@ -311,12 +313,54 @@ function Quiz({ lesson, onPass }: { lesson: Lesson; onPass: (id: string) => void
 export function LearnApp({ doc }: { doc: LessonsDoc }) {
   const [progress, setProgress] = useState<Progress>({});
   const [activeId, setActiveId] = useState<string>(doc.lessons[0]?.id ?? "");
+  const [lastLessonId, setLastLessonId] = useState<string>("");
+  const [listOpen, setListOpen] = useState(false);
 
   useEffect(() => {
     setProgress(loadProgress());
-  }, []);
+    let wanted = "";
+    try {
+      const params = new URLSearchParams(window.location.search);
+      wanted = params.get("lesson") ?? "";
+      if (!wanted) {
+        const hash = window.location.hash.replace(/^#/, "");
+        if (/^\d{3}$/.test(hash)) wanted = hash;
+      }
+    } catch {
+      wanted = "";
+    }
+    try {
+      const last = localStorage.getItem(LAST_LESSON_KEY) ?? "";
+      if (last && doc.lessons.some((l) => l.id === last)) {
+        setLastLessonId(last);
+      }
+    } catch {
+      // ignore storage errors
+    }
+    if (wanted && doc.lessons.some((l) => l.id === wanted)) {
+      setActiveId(wanted);
+      return;
+    }
+    try {
+      const last = localStorage.getItem(LAST_LESSON_KEY) ?? "";
+      if (last && doc.lessons.some((l) => l.id === last)) {
+        setActiveId(last);
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, [doc.lessons]);
 
-  const markDone = (id: string) => {
+  useEffect(() => {
+    if (!activeId) return;
+    try {
+      localStorage.setItem(LAST_LESSON_KEY, activeId);
+    } catch {
+      // ignore
+    }
+  }, [activeId]);
+
+  const markDone = useCallback((id: string) => {
     setProgress((prev) => {
       if (prev[id]) return prev;
       const next = { ...prev, [id]: true };
@@ -327,6 +371,19 @@ export function LearnApp({ doc }: { doc: LessonsDoc }) {
       }
       return next;
     });
+  }, []);
+
+  const selectLesson = (id: string) => {
+    if (id !== activeId) setLastLessonId(activeId);
+    setActiveId(id);
+    setListOpen(false);
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.set("lesson", id);
+      window.history.replaceState(null, "", url.toString());
+    } catch {
+      // ignore history errors
+    }
   };
 
   const modules = useMemo(() => {
@@ -344,31 +401,32 @@ export function LearnApp({ doc }: { doc: LessonsDoc }) {
   if (!active) return null;
 
   const goPrev = () => {
-    if (activeIdx > 0) setActiveId(doc.lessons[activeIdx - 1].id);
+    if (activeIdx > 0) selectLesson(doc.lessons[activeIdx - 1].id);
   };
   const goNext = () => {
-    if (activeIdx < doc.lessons.length - 1) setActiveId(doc.lessons[activeIdx + 1].id);
+    if (activeIdx < doc.lessons.length - 1) selectLesson(doc.lessons[activeIdx + 1].id);
   };
+
+  const lastLesson = lastLessonId
+    ? doc.lessons.find((l) => l.id === lastLessonId)
+    : undefined;
+  const firstCodeLesson = "003";
 
   return (
     <div className="mx-auto max-w-6xl px-6 py-10">
       {/* header */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <div className="font-mono text-xs uppercase tracking-[0.25em] text-gary-400">
+          <div className="font-mono text-xs font-semibold uppercase tracking-[0.22em] text-gary-300">
             learn gary
           </div>
           <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">
-            The interactive curriculum
+            Learn to code, one friendly step at a time
           </h1>
-          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-mist">
-            {doc.lessons.length} lessons across {doc.modules.length} modules —
-            visual explainers, quizzes, and coding exercises. Code lessons marked{" "}
-            <span className="rounded border border-green/40 px-1.5 py-0.5 font-mono text-[11px] text-green">
-              try in browser
-            </span>{" "}
-            run right here; the rest come with everything you need to run them
-            locally.
+          <p className="mt-2 max-w-2xl text-base leading-relaxed text-mist">
+            {doc.lessons.length} short lessons across {doc.modules.length} modules —
+            visual explainers, quick quizzes, and real code you can run right here in
+            your browser. No install needed, and your progress is saved on this device.
           </p>
         </div>
         <div className="min-w-48">
@@ -380,16 +438,45 @@ export function LearnApp({ doc }: { doc: LessonsDoc }) {
           </div>
           <div className="mt-2 h-2 overflow-hidden rounded-full bg-white/[0.06]">
             <div
-              className="h-full rounded-full bg-gary-500 transition-all"
+              className="h-full rounded-full bg-gradient-to-r from-gary-500 to-violet transition-all"
               style={{ width: `${pct}%` }}
             />
           </div>
         </div>
       </div>
 
-      <div className="mt-8 grid gap-8 lg:grid-cols-[280px_1fr]">
+      {/* friendly quick-start / continue row */}
+      <div className="mt-6 flex flex-wrap items-center gap-2.5">
+        {lastLesson && lastLesson.id !== active.id && (
+          <button
+            type="button"
+            onClick={() => selectLesson(lastLesson.id)}
+            className="rounded-xl border border-violet/40 bg-violet/10 px-4 py-2 text-sm font-medium text-purple-100 transition-colors hover:bg-violet/20"
+          >
+            Continue where you left off: {lastLesson.title} →
+          </button>
+        )}
+        {!lastLesson && active.id !== firstCodeLesson && (
+          <button
+            type="button"
+            onClick={() => selectLesson(firstCodeLesson)}
+            className="rounded-xl border border-teal/40 bg-teal/10 px-4 py-2 text-sm font-medium text-teal transition-colors hover:bg-teal/20"
+          >
+            👋 New to coding? Jump to your first program
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={() => setListOpen(!listOpen)}
+          className="rounded-xl border border-line px-4 py-2 text-sm text-mist transition-colors hover:border-white/25 hover:text-paper lg:hidden"
+        >
+          {listOpen ? "Hide lesson list" : `All lessons (${doc.lessons.length})`}
+        </button>
+      </div>
+
+      <div className="mt-6 grid gap-8 lg:grid-cols-[280px_1fr]">
         {/* sidebar */}
-        <aside className="lg:sticky lg:top-20 lg:self-start">
+        <aside className={`${listOpen ? "block" : "hidden"} lg:sticky lg:top-20 lg:block lg:self-start`}>
           <div className="space-y-4 rounded-2xl border border-line bg-panel/50 p-4">
             {modules.map((m) => {
               const mDone = m.lessons.filter((l) => progress[l.id]).length;
@@ -410,10 +497,10 @@ export function LearnApp({ doc }: { doc: LessonsDoc }) {
                         <button
                           key={l.id}
                           type="button"
-                          onClick={() => setActiveId(l.id)}
+                          onClick={() => selectLesson(l.id)}
                           className={`flex items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm transition-colors ${
                             isActive
-                              ? "bg-gary-500/15 text-gary-200"
+                              ? "bg-gary-500/20 font-medium text-gary-100"
                               : "text-mist hover:bg-white/[0.04] hover:text-paper"
                           }`}
                         >
@@ -474,27 +561,48 @@ export function LearnApp({ doc }: { doc: LessonsDoc }) {
               />
             )}
 
-            {active.type === "quiz" && <Quiz lesson={active} onPass={markDone} />}
+            {active.type === "visual" && (
+              <div className="mt-5">
+                <button
+                  type="button"
+                  onClick={() => markDone(active.id)}
+                  className={`rounded-xl border px-4 py-2 text-sm font-medium transition-colors ${
+                    progress[active.id]
+                      ? "border-green/50 bg-green/10 text-green"
+                      : "border-line text-mist hover:border-green/50 hover:text-green"
+                  }`}
+                >
+                  {progress[active.id] ? "✓ Done — nice work!" : "Got it — mark this lesson done"}
+                </button>
+              </div>
+            )}
+
+            {active.type === "quiz" && <Quiz key={active.id} lesson={active} onPass={markDone} />}
 
             {active.type === "code" && (
               <>
                 {active.playground && active.starter_code !== undefined ? (
-                  <LessonRunner lesson={active} onPass={markDone} />
+                  <LessonRunner key={active.id} lesson={active} onPass={markDone} />
                 ) : (
                   <div className="mt-5 rounded-xl border border-[#f7b955]/40 bg-[#f7b955]/[0.06] px-4 py-3 text-sm leading-relaxed text-mist">
-                    This exercise needs the real compiler (the browser sandbox
-                    doesn&apos;t cover it yet). Two ways to run it:
-                    <ul className="mt-2 list-disc space-y-1 pl-5">
-                      <li>
-                        Save your code as <code className="font-mono text-gary-300">lesson.gary</code>{" "}
-                        and run <code className="font-mono text-gary-300">gary run --deny all lesson.gary</code>
-                      </li>
-                      <li>
-                        Or use the full learning app:{" "}
-                        <code className="font-mono text-gary-300">cd gary-learn && cargo run --release</code>{" "}
-                        in the <code className="font-mono text-gary-300">gary-lang</code> repo
-                      </li>
-                    </ul>
+                    This exercise needs the full desktop app.{" "}
+                    <Link
+                      href="/#install"
+                      className="text-gary-300 underline underline-offset-4 hover:text-gary-100"
+                    >
+                      Download Gary
+                    </Link>{" "}
+                    to run it on your computer: save your code as{" "}
+                    <code className="font-mono text-gary-300">lesson.gary</code> and run{" "}
+                    <code className="font-mono text-gary-300">gary run lesson.gary</code>. You
+                    can keep practising in the{" "}
+                    <Link
+                      href="/#try"
+                      className="text-gary-300 underline underline-offset-4 hover:text-gary-100"
+                    >
+                      browser playground
+                    </Link>{" "}
+                    in the meantime.
                   </div>
                 )}
                 {active.starter_code !== undefined && (
